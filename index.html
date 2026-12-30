@@ -22,8 +22,13 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:image" content="src/assets/images/png/favicon.png">
 
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="src/css/main.css">
   <link rel="stylesheet" href="src/css/game.css">
+  <link rel="stylesheet" href="src/css/party-ui.css">
   <!-- WebRTC PeerJS Local Library -->
   <script src="src/js/peerjs.min.js"></script>
   <!-- Client-side Dynamic QR Code Library -->
@@ -31,42 +36,79 @@
 </head>
 <body>
 
-  <!-- 1. VISTA: PÁGINA DE INICIO (VOCALUXE HOME SCREEN) -->
-  <section id="view-home" class="home-screen">
-    <!-- Fondo animado rojizo con bokeh flotante y destellos -->
-    <div class="home-ambient-bg">
-      <div class="ambient-glow glow-1"></div>
-      <div class="ambient-glow glow-2"></div>
-      <div class="ambient-glow glow-3"></div>
-      <div class="bokeh-spot b1"></div>
-      <div class="bokeh-spot b2"></div>
-      <div class="bokeh-spot b3"></div>
-      <div class="bokeh-spot b4"></div>
-      <div class="bokeh-spot b5"></div>
-      <div class="bokeh-spot b6"></div>
-      <div class="bokeh-spot b7"></div>
-      <div class="bokeh-spot b8"></div>
-    </div>
+  <!-- 1. PANTALLA INICIAL ESTÁNDAR ETERNODEV PARTY GAMES (PartyLanding) -->
+  <section id="view-home" class="party-screen">
+    <div class="party-backdrop">
+      <canvas id="landing-backdrop-canvas" class="party-backdrop-canvas"></canvas>
+      <div class="party-backdrop-content">
+        <div class="party-landing-inner">
+          <img src="src/assets/images/png/logo.png" alt="HitSing" class="party-landing-logo animate-pop" />
 
-    <div class="home-branding">
-      <img src="src/assets/images/png/logo.png" alt="HitSing" class="home-logo" />
+          <div class="party-landing-actions animate-pop">
+            <button id="nav-btn-create" class="party-btn btn-primary" style="width: 100%; padding: 20px 24px; font-size: 22px;">
+              Crear Partida
+            </button>
+            <button id="nav-btn-join" class="party-btn btn-sky" style="width: 100%; padding: 18px 24px; font-size: 21px;">
+              Unirse a Partida
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
+  </section>
 
-    <!-- Vocaluxe Bottom Navigation Bar -->
-    <nav class="vocaluxe-bottom-bar">
-      <button id="nav-btn-sing" class="vocaluxe-menu-btn" title="Ir a la biblioteca de canciones">
-        <span>CANTAR</span>
-      </button>
-      <button id="nav-btn-connect" class="vocaluxe-menu-btn" title="Escanear QR para conectar móviles">
-        <span>CONECTAR</span>
-      </button>
-      <button id="nav-btn-players" class="vocaluxe-menu-btn" title="Ver jugadores conectados y comprobación">
-        <span>JUGADORES</span>
-      </button>
-      <button id="nav-btn-leaderboard" class="vocaluxe-menu-btn" title="Ver podio y puntuaciones">
-        <span>PODIO</span>
-      </button>
-    </nav>
+  <!-- 2. SALA HOST DE 2 PANELES ESTÁNDAR ETERNODEV PARTY GAMES (PartyHostLobby) -->
+  <section id="view-host-lobby" class="party-screen hidden">
+    <div class="party-backdrop">
+      <canvas id="lobby-backdrop-canvas" class="party-backdrop-canvas"></canvas>
+      <div class="party-backdrop-content">
+        <div class="party-lobby-layout">
+
+          <!-- Panel Izquierdo: QR, Código de 4 letras y Estado de Conexión -->
+          <div class="glass-panel animate-pop party-lobby-left">
+            <div class="party-lobby-topbar">
+              <button id="btn-lobby-home" class="party-btn btn-dark" style="padding: 7px 12px; font-size: 13px;">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                Inicio
+              </button>
+              <span id="lobby-conn-badge" class="party-conn-badge" style="background: #dcfce7; color: #15803d;">
+                <svg id="lobby-conn-icon-on" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                <svg id="lobby-conn-icon-off" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                <span id="lobby-conn-text">Conexión Rápida</span>
+              </span>
+            </div>
+
+            <div style="text-align: center;">
+              <p class="party-room-code-label">ESCANEA CON TU MÓVIL</p>
+              <div id="lobby-room-code" class="party-room-code">----</div>
+            </div>
+
+            <div class="party-qr-card">
+              <canvas id="connect-qr-canvas" style="display: block; width: 220px; height: 220px;"></canvas>
+            </div>
+          </div>
+
+          <!-- Panel Derecho: Jugadores Conectados y Botón Comenzar a Cantar -->
+          <div class="glass-panel animate-pop party-lobby-right">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <h2 id="lobby-players-heading" style="font-size: 22px;">Jugadores (0/4)</h2>
+            </div>
+
+            <div id="lobby-players-list" class="party-players-list">
+              <div style="text-align: center; padding: 40px 16px; color: #64748b; font-weight: 700; font-size: 14px;">
+                Esperando a que los jugadores escaneen el QR...
+              </div>
+            </div>
+
+            <button id="btn-lobby-start" class="party-btn btn-emerald" style="width: 100%; padding: 16px 20px; font-size: 20px;">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+              Comenzar a Cantar
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- 2. VISTA: MENÚ DE CANCIONES (CUADRÍCULA LIPS / VOCALUXE) -->
@@ -108,44 +150,7 @@
     </footer>
   </section>
 
-  <!-- 4. MODAL: CONECTAR MÓVILES (QR CODE ÚNICO HTTPS) -->
-  <aside id="connect-modal" class="modal-overlay hidden">
-    <div class="profiles-card">
-      <header class="modal-header">
-        <h2>CONECTAR MÓVILES</h2>
-        <button id="btn-close-connect" class="btn-close">&times;</button>
-      </header>
-      <div class="profiles-content" style="text-align: center;">
-        <p style="font-size: 13px; color: #94A3B8; margin-bottom: 14px;">
-          Escanea este código QR con la cámara de tu móvil (funciona en Wi-Fi o 4G/5G):
-        </p>
-
-        <div id="connect-room-status" style="display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; background-color: #1E293B; color: #94A3B8; margin-bottom: 14px;">
-          PREPARANDO SALA...
-        </div>
-
-        <br />
-
-        <!-- Dynamic QR Code Canvas -->
-        <div style="background-color: #FFFFFF; padding: 14px; border-radius: 10px; display: inline-block; margin-bottom: 14px;">
-          <canvas id="connect-qr-canvas" style="display: block; width: 210px; height: 210px;"></canvas>
-        </div>
-
-        <div id="connect-live-players" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 28px; margin-bottom: 12px;"></div>
-
-        <p style="font-size: 13px; margin-bottom: 16px;">
-          <a id="connect-direct-link" href="#" target="_blank" style="color: #C084FC; font-weight: 700; text-decoration: none;">
-            Abrir enlace directo
-          </a>
-        </p>
-      </div>
-      <footer class="modal-footer">
-        <button id="btn-done-connect" class="btn-modal primary">Aceptar</button>
-      </footer>
-    </div>
-  </aside>
-
-  <!-- 5. MODAL: JUGADORES CONECTADOS Y GESTIÓN EN VIVO -->
+  <!-- 4. MODAL: JUGADORES CONECTADOS Y GESTIÓN EN VIVO -->
   <aside id="players-modal" class="modal-overlay hidden">
     <div class="profiles-card" style="width: 580px;">
       <header class="modal-header">

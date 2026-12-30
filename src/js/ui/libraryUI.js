@@ -357,12 +357,19 @@ export class LibraryUI {
         badgesContainer.style.display = 'none';
       } else {
         badgesContainer.style.display = 'flex';
-        badgesContainer.innerHTML = players.map(p => `
-          <div class="player-badge-pill" style="border-color: ${p.color};">
-            <img src="src/assets/images/svg/${p.avatar}.svg" alt="" class="badge-avatar" />
-            <span class="badge-name">${this.escapeHtml(p.name)}</span>
-          </div>
-        `).join('');
+        badgesContainer.innerHTML = players.map(p => {
+          const isPhoto = p.avatar && (p.avatar.startsWith('data:') || p.avatar.startsWith('http'));
+          const initials = (p.name || 'TU').trim().slice(0, 2).toUpperCase();
+          const avatarHtml = isPhoto
+            ? `<img src="${p.avatar}" alt="" class="badge-avatar" style="border-radius: 50%; object-fit: cover;" />`
+            : `<span style="width: 22px; height: 22px; border-radius: 50%; background: ${p.color || '#911BFF'}; color: #fff; font-size: 10px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;">${this.escapeHtml(initials)}</span>`;
+          return `
+            <div class="player-badge-pill" style="border-color: ${p.color};">
+              ${avatarHtml}
+              <span class="badge-name">${this.escapeHtml(p.name)}</span>
+            </div>
+          `;
+        }).join('');
       }
     }
 

@@ -10,11 +10,22 @@ import { GameEngine } from './engine/gameEngine.js';
 import { GameRenderer } from './render/gameRenderer.js';
 import { RoomSync } from './audio/roomSync.js';
 import { LeaderboardManager } from './engine/leaderboardManager.js';
+import { mountPartyLinesBackdrop } from './ui/partyBackdrop.js';
+
+function generateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < 4; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+}
 
 class App {
   constructor() {
     // Views
     this.viewHome = document.getElementById('view-home');
+    this.viewHostLobby = document.getElementById('view-host-lobby');
     this.viewLibrary = document.getElementById('view-library');
     this.viewGame = document.getElementById('view-game');
     this.viewResults = document.getElementById('view-results');
@@ -22,26 +33,24 @@ class App {
     this.bgVideo = document.getElementById('bg-video');
 
     // Modals
-    this.connectModal = document.getElementById('connect-modal');
     this.playersModal = document.getElementById('players-modal');
     this.readyModal = document.getElementById('ready-check-modal');
     this.leaderboardModal = document.getElementById('leaderboard-modal');
 
-    // Home buttons (Vocaluxe Bar)
-    this.btnNavSing = document.getElementById('nav-btn-sing');
-    this.btnNavConnect = document.getElementById('nav-btn-connect');
-    this.btnNavPlayers = document.getElementById('nav-btn-players');
-    this.btnNavLeaderboard = document.getElementById('nav-btn-leaderboard');
+    // EternoDev Party Landing & Host Lobby controls
+    this.btnNavCreate = document.getElementById('nav-btn-create');
+    this.btnNavJoin = document.getElementById('nav-btn-join');
+    this.btnLobbyHome = document.getElementById('btn-lobby-home');
+    this.btnLobbyStart = document.getElementById('btn-lobby-start');
+    this.lobbyRoomCodeEl = document.getElementById('lobby-room-code');
+    this.lobbyPlayersHeading = document.getElementById('lobby-players-heading');
+    this.lobbyPlayersList = document.getElementById('lobby-players-list');
 
     // Leaderboard controls
     this.btnCloseLeaderboard = document.getElementById('btn-close-leaderboard');
     this.btnDoneLeaderboard = document.getElementById('btn-done-leaderboard');
     this.btnResetLeaderboard = document.getElementById('btn-reset-leaderboard');
     this.leaderboardList = document.getElementById('leaderboard-list');
-
-    // Connect modal controls
-    this.btnCloseConnect = document.getElementById('btn-close-connect');
-    this.btnDoneConnect = document.getElementById('btn-done-connect');
 
     // Players modal controls
     this.btnClosePlayers = document.getElementById('btn-close-players');
@@ -80,12 +89,12 @@ class App {
     this.renderer = new GameRenderer(this.gameCanvas);
     this.engine = null;
 
-    // Dynamic Unique Room (Short ID for fast-scanning QR codes)
+    // Dynamic 4-character Room Code (EternoDev Party Standard)
     const urlParams = new URLSearchParams(window.location.search);
-    let roomId = urlParams.get('room') || sessionStorage.getItem('karaoke_room_id');
-    if (!roomId) {
-      roomId = 'hs-' + Math.random().toString(36).substring(2, 8);
-      sessionStorage.setItem('karaoke_room_id', roomId);
+    let roomId = (urlParams.get('room') || sessionStorage.getItem('hitsing_room_code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    if (roomId.length !== 4) {
+      roomId = generateRoomCode();
+      sessionStorage.setItem('hitsing_room_code', roomId);
     }
     this.roomId = roomId;
     this.lastQrBrokerIndex = -1;
@@ -117,46 +126,63 @@ class App {
   }
 
   init() {
+    // Mount EternoDev PartyLinesBackdrop on Landing & Host Lobby
+    mountPartyLinesBackdrop(document.getElementById('landing-backdrop-canvas'));
+    mountPartyLinesBackdrop(document.getElementById('lobby-backdrop-canvas'));
+
     // 1. Song Library UI with dynamic connected players
     this.libraryUI = new LibraryUI(
       this.viewLibrary,
       () => this.getActivePlayersList(),
       (song, audioUrl, videoUrl, profiles, options) => this.promptReadyCheck(song, audioUrl, videoUrl, profiles, options),
-      () => this.connectModal.classList.remove('hidden')
+      () => this.openHostLobby()
     );
 
-    // 2. Home Navigation
-    this.btnNavSing.addEventListener('click', () => {
-      this.viewHome.classList.add('hidden');
-      this.viewLibrary.classList.remove('hidden');
-      this.libraryUI.updateConnectedPlayersDisplay();
-      this.libraryUI.scheduleSongPreview();
-    });
+    // 2. EternoDev Party Landing Navigation
+    if (this.btnNavCreate) {
+      this.btnNavCreate.addEventListener('click', () => this.openHostLobby());
+    }
 
-    this.btnNavConnect.addEventListener('click', () => {
-      this.connectModal.classList.remove('hidden');
-    });
-
-    this.btnNavPlayers.addEventListener('click', () => {
-      this.playersModal.classList.remove('hidden');
-      this.renderPlayersLobby();
-    });
-
-    if (this.btnNavLeaderboard) {
-      this.btnNavLeaderboard.addEventListener('click', () => {
-        this.leaderboardModal.classList.remove('hidden');
-        this.renderLeaderboard();
+    if (this.btnNavJoin) {
+      this.btnNavJoin.addEventListener('click', () => {
+        window.location.href = 'mic.html';
       });
     }
 
-    // Connect Modal controls
-    [this.btnCloseConnect, this.btnDoneConnect].forEach(btn => {
-      btn.addEventListener('click', () => {
-        this.connectModal.classList.add('hidden');
-      });
+    // TV / Keyboard Arrow Navigation on Landing
+    window.addEventListener('keydown', (e) => {
+      if (this.viewHome && !this.viewHome.classList.contains('hidden')) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (document.activeElement === this.btnNavCreate) {
+            this.btnNavJoin?.focus();
+          } else {
+            this.btnNavCreate?.focus();
+          }
+        }
+      }
     });
 
+    // 3. Party Host Lobby Controls
+    if (this.btnLobbyHome) {
+      this.btnLobbyHome.addEventListener('click', () => {
+        this.viewHostLobby.classList.add('hidden');
+        this.viewHome.classList.remove('hidden');
+      });
+    }
+
+    if (this.btnLobbyStart) {
+      this.btnLobbyStart.addEventListener('click', () => {
+        this.viewHostLobby.classList.add('hidden');
+        this.viewHome.classList.add('hidden');
+        this.viewLibrary.classList.remove('hidden');
+        this.libraryUI.updateConnectedPlayersDisplay();
+        this.libraryUI.scheduleSongPreview();
+      });
+    }
+
     this.setupRoomQR();
+    this.startConnectionQualityMonitor();
 
     // Players & Calibration Modal controls
     [this.btnClosePlayers, this.btnDonePlayers].forEach(btn => {
@@ -251,10 +277,22 @@ class App {
     });
   }
 
+  openHostLobby() {
+    if (this.libraryUI) this.libraryUI.stopSongPreview();
+    this.viewHome.classList.add('hidden');
+    this.viewLibrary.classList.add('hidden');
+    this.viewHostLobby.classList.remove('hidden');
+    this.setupRoomQR();
+    this.renderHostLobby();
+  }
+
   setupRoomQR() {
-    const linkEl = document.getElementById('connect-direct-link');
     const qrCanvas = document.getElementById('connect-qr-canvas');
     const brokerIdx = this.roomSync ? this.roomSync.getBrokerIndex() : 0;
+
+    if (this.lobbyRoomCodeEl) {
+      this.lobbyRoomCodeEl.textContent = this.roomId;
+    }
 
     // Always resolve mic.html safely even if current URL lacks trailing slash
     const cleanHref = window.location.href.split('?')[0].split('#')[0];
@@ -266,14 +304,10 @@ class App {
 
     this.lastQrBrokerIndex = brokerIdx;
 
-    if (linkEl) {
-      linkEl.href = mobileUrl;
-    }
-
     if (qrCanvas && window.QRCode) {
       window.QRCode.toCanvas(qrCanvas, mobileUrl, {
-        width: 210,
-        margin: 2,
+        width: 220,
+        margin: 1,
         errorCorrectionLevel: 'M',
         color: {
           dark: '#000000',
@@ -284,49 +318,127 @@ class App {
       });
     }
 
-    this.updateConnectModalLiveState();
+    this.renderHostLobby();
   }
 
   onRoomStatusChange(status) {
     if (status && status.brokerIndex !== this.lastQrBrokerIndex) {
       this.setupRoomQR();
     } else {
-      this.updateConnectModalLiveState();
+      this.updateConnectionQualityBadge();
+      this.renderHostLobby();
     }
   }
 
-  updateConnectModalLiveState() {
-    const statusEl = document.getElementById('connect-room-status');
-    const playersEl = document.getElementById('connect-live-players');
+  startConnectionQualityMonitor() {
+    const check = () => this.updateConnectionQualityBadge();
+    check();
+    setInterval(check, 5000);
+    window.addEventListener('online', check);
+    window.addEventListener('offline', check);
+  }
+
+  updateConnectionQualityBadge() {
+    const badgeEl = document.getElementById('lobby-conn-badge');
+    const textEl = document.getElementById('lobby-conn-text');
+    const iconOn = document.getElementById('lobby-conn-icon-on');
+    const iconOff = document.getElementById('lobby-conn-icon-off');
+    if (!badgeEl || !textEl) return;
+
+    const isOffline = !navigator.onLine;
+    const isSyncReady = this.roomSync ? this.roomSync.isReady() : false;
+    const rtt = navigator.connection?.rtt;
+
+    let badge;
+    if (isOffline) {
+      badge = { label: 'Sin Conexión', bg: '#fee2e2', fg: '#b91c1c', offline: true };
+    } else if (!isSyncReady) {
+      badge = { label: 'Conexión Lenta', bg: '#fef3c7', fg: '#b45309', offline: false };
+    } else if (typeof rtt === 'number' && rtt > 0) {
+      if (rtt <= 120) {
+        badge = { label: 'Conexión Rápida', bg: '#dcfce7', fg: '#15803d', offline: false };
+      } else if (rtt <= 260) {
+        badge = { label: 'Conexión Normal', bg: '#e0f2fe', fg: '#0369a1', offline: false };
+      } else {
+        badge = { label: 'Conexión Lenta', bg: '#fef3c7', fg: '#b45309', offline: false };
+      }
+    } else {
+      badge = { label: 'Conexión Rápida', bg: '#dcfce7', fg: '#15803d', offline: false };
+    }
+
+    badgeEl.style.background = badge.bg;
+    badgeEl.style.color = badge.fg;
+    textEl.textContent = badge.label;
+    if (iconOn) iconOn.style.display = badge.offline ? 'none' : 'inline-block';
+    if (iconOff) iconOff.style.display = badge.offline ? 'inline-block' : 'none';
+  }
+
+  renderHostLobby() {
+    this.updateConnectionQualityBadge();
     const players = this.roomSync ? this.roomSync.getConnectedPlayers() : [];
-    const ready = this.roomSync ? this.roomSync.isReady() : false;
 
-    if (statusEl) {
-      if (ready) {
-        statusEl.textContent = players.length > 0
-          ? `SALA LISTA • ${players.length} CONECTADO${players.length === 1 ? '' : 'S'}`
-          : 'SALA LISTA PARA ESCANEAR';
-        statusEl.style.backgroundColor = '#064E3B';
-        statusEl.style.color = '#10B981';
-      } else {
-        statusEl.textContent = 'CONECTANDO SALA...';
-        statusEl.style.backgroundColor = '#1E293B';
-        statusEl.style.color = '#94A3B8';
-      }
+    if (this.lobbyPlayersHeading) {
+      this.lobbyPlayersHeading.textContent = `Jugadores (${players.length}/4)`;
     }
 
-    if (playersEl) {
-      if (players.length === 0) {
-        playersEl.innerHTML = '';
-      } else {
-        playersEl.innerHTML = players.map(p => `
-          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background-color: #1E293B; border: 1px solid ${p.color || '#911BFF'}; color: #F8FAFC; font-size: 12px; font-weight: 700;">
-            <span style="width: 8px; height: 8px; border-radius: 50%; background-color: ${p.color || '#911BFF'};"></span>
-            ${p.name}
-          </span>
-        `).join('');
-      }
+    if (!this.lobbyPlayersList) return;
+
+    if (players.length === 0) {
+      this.lobbyPlayersList.innerHTML = `
+        <div style="text-align: center; padding: 40px 16px; color: #64748b; font-weight: 700; font-size: 14px;">
+          Esperando a que los jugadores escaneen el QR...
+        </div>
+      `;
+      return;
     }
+
+    this.lobbyPlayersList.innerHTML = players.map(p => {
+      const isPhoto = p.avatar && (p.avatar.startsWith('data:') || p.avatar.startsWith('http'));
+      const initials = (p.name || 'TU').trim().slice(0, 2).toUpperCase();
+      const avatarContent = isPhoto
+        ? `<img src="${p.avatar}" alt="${p.name}" />`
+        : initials;
+      const color = p.color || '#0ea5e9';
+      return `
+        <div class="party-player-row" style="border-color: ${color};">
+          <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+            <div class="party-avatar-circle" style="border: 3px solid ${color}; background: ${color};">
+              ${avatarContent}
+            </div>
+            <span class="font-display" style="font-size: 17px; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              ${p.name}
+            </span>
+          </div>
+          <button class="party-kick-btn" data-kick-id="${p.id}" title="Expulsar jugador">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    this.lobbyPlayersList.querySelectorAll('[data-kick-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pid = btn.dataset.kickId;
+        this.roomSync.kickPlayer(pid);
+        this.renderHostLobby();
+        this.renderPlayersLobby();
+        if (this.libraryUI) this.libraryUI.updateConnectedPlayersDisplay();
+      });
+    });
+  }
+
+  renderAvatarHtml(avatar, name, color, size = 40) {
+    const isPhoto = avatar && (avatar.startsWith('data:') || avatar.startsWith('http'));
+    const initials = (name || 'TU').trim().slice(0, 2).toUpperCase();
+    const bg = color || '#0ea5e9';
+    if (isPhoto) {
+      return `<img src="${avatar}" alt="" style="width: ${size}px; height: ${size}px; border-radius: 50%; object-fit: cover; border: 2px solid ${bg}; flex-shrink: 0;" />`;
+    }
+    return `<div style="width: ${size}px; height: ${size}px; border-radius: 50%; background: ${bg}; border: 2px solid ${bg}; color: #fff; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: ${Math.round(size * 0.38)}px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">${initials}</div>`;
+  }
+
+  updateConnectModalLiveState() {
+    this.renderHostLobby();
   }
 
   getActivePlayersList() {
@@ -424,7 +536,7 @@ class App {
     players.forEach((p) => {
       html += `
         <div style="background-color: #070B14; border: 2px solid ${p.color}; border-radius: 8px; padding: 12px 16px; display: flex; align-items: center; gap: 14px; transition: all 0.15s ease;">
-          <img src="src/assets/images/svg/${p.avatar}.svg" alt="" style="width: 42px; height: 42px; border-radius: 6px;" />
+          ${this.renderAvatarHtml(p.avatar, p.name, p.color, 42)}
           <div style="flex: 1;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
               <span style="font-weight: 800; font-size: 15px; color: #F8FAFC;">${this.escapeHtml(p.name)}</span>
@@ -461,8 +573,7 @@ class App {
     const effectiveProfiles = profiles.length > 0 ? profiles : this.getActivePlayersList();
 
     if (effectiveProfiles.length === 0) {
-      this.connectModal.classList.remove('hidden');
-      alert('Debes conectar al menos un micrófono (móvil) escaneando el código QR antes de empezar a cantar.');
+      this.openHostLobby();
       return;
     }
 
@@ -509,7 +620,7 @@ class App {
       return `
         <div style="background-color: #070B14; border: 2px solid ${isReady ? '#10B981' : p.color}; border-radius: 8px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; transition: all 0.2s ease;">
           <div style="display: flex; align-items: center; gap: 12px;">
-            <img src="src/assets/images/svg/${p.avatar}.svg" alt="" style="width: 38px; height: 38px; border-radius: 6px;" />
+            ${this.renderAvatarHtml(p.avatar, p.name, p.color, 38)}
             <div style="text-align: left;">
               <span style="display: block; font-weight: 800; font-size: 15px; color: #F8FAFC;">${this.escapeHtml(p.name)}</span>
               <span style="font-size: 11px; color: #94A3B8;">Jugador</span>
@@ -758,7 +869,7 @@ class App {
             ${isWinner ? '<span class="podium-crown" title="Ganador">👑</span>' : `<span class="podium-rank-num">${idx + 1}º</span>`}
           </div>
           <div class="podium-avatar-wrap" style="border-color: ${r.profile.color};">
-            <img src="src/assets/images/svg/${r.profile.avatar}.svg" alt="" class="podium-avatar" />
+            ${this.renderAvatarHtml(r.profile.avatar, r.profile.name, r.profile.color, 52)}
           </div>
           <div class="podium-player-meta">
             <div class="podium-name-row">
@@ -820,7 +931,7 @@ class App {
           <div style="width: 32px; height: 32px; border-radius: 50%; background-color: ${badgeColor}; color: #000; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;">
             ${rankText}
           </div>
-          <img src="src/assets/images/svg/${entry.avatar}.svg" alt="" style="width: 40px; height: 40px; border-radius: 6px; border: 2px solid ${entry.color};" />
+          ${this.renderAvatarHtml(entry.avatar, entry.name, entry.color, 40)}
           <div style="flex: 1;">
             <div style="font-weight: 800; font-size: 15px; color: #F8FAFC;">${this.escapeHtml(entry.name)}</div>
             <div style="font-size: 12px; color: #94A3B8;">${entry.songsPlayed} ${entry.songsPlayed === 1 ? 'canción cantada' : 'canciones cantadas'} • Récord: <strong style="color: #38BDF8;">${entry.highScore.toLocaleString()} pts</strong></div>

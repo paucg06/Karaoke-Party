@@ -205,8 +205,8 @@ export class RoomSync {
       const player = {
         id: playerId,
         name: data.name || 'Cantante',
-        avatar: data.avatar || 'avatar-1',
-        color: data.color || '#2563EB',
+        avatar: data.avatar || null,
+        color: data.color || '#ef4444',
         pitch: existing ? existing.pitch : null,
         volume: existing ? existing.volume : 0,
         isSinging: existing ? existing.isSinging : false,

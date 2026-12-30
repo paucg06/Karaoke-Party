@@ -4,321 +4,325 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Micrófono</title>
-  <meta name="theme-color" content="#070B14">
+  <meta name="theme-color" content="#4c1d95">
   <link rel="icon" type="image/png" sizes="32x32" href="src/assets/images/png/favicon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="src/assets/images/png/favicon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="src/assets/images/png/favicon.png">
   <link rel="shortcut icon" href="favicon.ico">
   <link rel="manifest" href="manifest.json">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/css/party-ui.css">
   <script src="src/js/peerjs.min.js"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background-color: #070B14;
-      color: #F8FAFC;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #4c1d95;
+      color: #0f172a;
       user-select: none;
     }
-    .mic-card {
-      background-color: #0F172A;
-      border: 2px solid #1E293B;
-      border-radius: 16px;
-      padding: 28px 22px;
+
+    .join-scroll-wrap {
       width: 100%;
-      max-width: 400px;
-      text-align: center;
-      position: relative;
-    }
-    .mic-title {
-      font-size: 22px;
-      font-weight: 800;
-      margin-bottom: 6px;
-    }
-    .mic-sub {
-      font-size: 13px;
-      color: #94A3B8;
-      margin-bottom: 24px;
-    }
-    .form-group {
-      margin-bottom: 20px;
-      text-align: left;
-    }
-    label {
-      display: block;
-      font-size: 11px;
-      font-weight: 700;
-      color: #94A3B8;
-      margin-bottom: 6px;
-      text-transform: uppercase;
-    }
-    input {
-      width: 100%;
-      background-color: #070B14;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 12px 16px;
-      color: #FFFFFF;
-      font-size: 16px;
-      outline: none;
-    }
-    .avatar-grid {
+      height: 100%;
       display: flex;
+      align-items: center;
       justify-content: center;
-      gap: 12px;
-      margin-bottom: 24px;
-    }
-    .avatar-btn {
-      background-color: #1E293B;
-      border: 2px solid transparent;
-      border-radius: 8px;
-      padding: 6px;
-      cursor: pointer;
-    }
-    .avatar-btn.selected {
-      border-color: #38BDF8;
-      background-color: #1E3A8A;
-    }
-    .avatar-btn.disabled-taken {
-      opacity: 0.22;
-      cursor: not-allowed;
-      filter: grayscale(1);
-      pointer-events: none;
-    }
-    .avatar-btn img {
-      width: 44px;
-      height: 44px;
-      display: block;
-    }
-    .btn-connect {
-      width: 100%;
       padding: 16px;
-      background-color: #2563EB;
-      color: #FFFFFF;
-      font-size: 16px;
-      font-weight: 800;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: background-color 0.15s ease;
-    }
-    .btn-connect:hover {
-      background-color: #1D4ED8;
+      overflow-y: auto;
     }
 
-    /* Connected Screen */
+    .join-panel {
+      width: min(420px, 95vw);
+      padding: 22px;
+      position: relative;
+    }
+
+    .join-input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 14px;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      outline: none;
+    }
+    .join-input:focus {
+      border-color: #0ea5e9;
+    }
+
+    .color-swatch {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      box-shadow: 0 4px 0 rgba(15, 23, 42, 0.2);
+      cursor: pointer;
+      color: #ffffff;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .color-swatch.selected {
+      border: 4px solid #0f172a;
+      transform: scale(1.14);
+    }
+    .color-swatch:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      transform: scale(1);
+    }
+
+    /* Active Mic Screen inside same Glass Panel */
     .connected-view {
       display: none;
       flex-direction: column;
       align-items: center;
-      width: 100%;
+      text-align: center;
+      gap: 12px;
     }
-    .status-badge {
-      display: inline-block;
-      padding: 6px 16px;
-      background-color: #10B981;
-      color: #FFFFFF;
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
       font-size: 12px;
       font-weight: 800;
-      border-radius: 20px;
-      margin-bottom: 16px;
+      background: #dcfce7;
+      color: #15803d;
     }
-    .status-badge.muted {
-      background-color: #EF4444;
+    .status-pill.muted {
+      background: #fee2e2;
+      color: #b91c1c;
     }
-    .player-tag {
-      font-size: 28px;
-      font-weight: 800;
-      margin-bottom: 4px;
-    }
-    .player-sub {
-      font-size: 13px;
-      color: #94A3B8;
-      margin-bottom: 24px;
-    }
+
     .vu-meter-wrap {
       width: 100%;
-      height: 20px;
-      background-color: #070B14;
-      border-radius: 10px;
+      height: 18px;
+      background: #e2e8f0;
+      border-radius: 999px;
       overflow: hidden;
-      margin-bottom: 14px;
-      border: 1px solid #1E293B;
+      border: 2px solid #cbd5e1;
     }
     .vu-meter-fill {
       width: 0%;
       height: 100%;
-      background-color: #38BDF8;
+      background: #10b981;
       transition: width 0.05s ease;
     }
-    .pitch-reading {
-      font-size: 14px;
-      color: #94A3B8;
-      font-weight: 700;
-      min-height: 20px;
-    }
 
-    /* Mute Button (Discrete, protected against accidental tap) */
-    .mute-box {
-      margin-top: 24px;
-      display: flex;
-      justify-content: center;
-    }
-    .btn-mute {
-      background-color: #1E293B;
-      border: 1px solid #334155;
-      color: #94A3B8;
-      padding: 8px 16px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-    }
-    .btn-mute.is-muted {
-      background-color: #7F1D1D;
-      border-color: #EF4444;
-      color: #F87171;
-    }
-
-    /* Ready Check Modal */
     .ready-overlay {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background-color: rgba(7, 11, 20, 0.96);
-      border-radius: 14px;
-      padding: 24px;
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(15, 23, 42, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .cam-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(15, 23, 42, 0.92);
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      z-index: 100;
-    }
-    .ready-song-title {
-      font-size: 18px;
-      font-weight: 800;
-      color: #F8FAFC;
-      margin-bottom: 4px;
-    }
-    .ready-prompt {
-      font-size: 13px;
-      color: #94A3B8;
-      margin-bottom: 24px;
-    }
-    .btn-ready-confirm {
-      width: 100%;
-      padding: 16px;
-      background-color: #10B981;
-      color: #FFFFFF;
-      font-size: 16px;
-      font-weight: 800;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-    .btn-ready-confirm.confirmed {
-      background-color: #1E293B;
-      color: #38BDF8;
-      border: 1px solid #38BDF8;
-    }
-    .btn-disconnect {
-      margin-top: 24px;
-      background: transparent;
-      border: 1px solid #334155;
-      color: #94A3B8;
-      padding: 8px 20px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
+      gap: 16px;
+      padding: 20px;
     }
   </style>
 </head>
 <body>
+  <div class="party-screen" style="z-index: 1;">
+    <div class="party-backdrop">
+      <canvas id="mic-backdrop-canvas" class="party-backdrop-canvas"></canvas>
+      <div class="party-backdrop-content">
+        <div class="join-scroll-wrap">
 
-  <!-- Card de Registro / Conexión -->
-  <div id="join-card" class="mic-card">
-    <h1 class="mic-title">CONECTAR MICRÓFONO</h1>
-    <p class="mic-sub">Únete a la sala de karaoke con tu móvil</p>
+          <!-- 1. PANTALLA UNIRSE (EXACTA A PartyJoinMobile.jsx) -->
+          <div id="join-card" class="glass-panel animate-pop join-panel">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <button type="button" id="btn-back-home" class="party-btn btn-dark" style="padding: 7px 12px; font-size: 13px;">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                Volver
+              </button>
+              <span id="host-notice" style="font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: #e2e8f0; color: #475569;">
+                Conectando...
+              </span>
+            </div>
 
-    <!-- Aviso de estado de conexión con la sala -->
-    <div id="host-notice" style="display: block; background-color: #1E293B; border: 1px solid #334155; border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 700; color: #94A3B8; margin-bottom: 16px; text-align: center;">
-      Conectando con la sala...
-    </div>
+            <form id="join-form" style="display: flex; flex-direction: column; gap: 14px; margin-top: 14px;">
+              <!-- Selfie Preview + Botón Hacer Selfie -->
+              <div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
+                <div id="selfie-preview" style="width: 108px; height: 108px; border-radius: 50%; border: 5px solid #ef4444; background: rgba(239, 68, 68, 0.2); overflow: hidden; display: flex; align-items: center; justify-content: center; font-family: 'Fredoka', sans-serif; font-size: 30px; font-weight: 700; color: #0f172a;">
+                  TU
+                </div>
+                <button type="button" id="btn-open-camera" class="party-btn btn-primary" style="padding: 9px 16px; font-size: 14px;">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  Hacer Selfie
+                </button>
+              </div>
 
-    <div class="form-group">
-      <label for="player-name">Tu Nombre</label>
-      <input type="text" id="player-name" placeholder="Escribe tu nombre..." maxlength="12" autocomplete="nickname" />
-    </div>
+              <!-- Código + Nombre -->
+              <div style="display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px;">
+                <div>
+                  <label for="room-code-input" style="display: block; font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 4px;">
+                    CÓDIGO
+                  </label>
+                  <input
+                    id="room-code-input"
+                    class="join-input"
+                    maxlength="4"
+                    placeholder="ABCD"
+                    autocomplete="off"
+                    style="font-size: 18px; text-align: center; letter-spacing: 0.12em; text-transform: uppercase;"
+                  />
+                </div>
+                <div>
+                  <label for="player-name" style="display: block; font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 4px;">
+                    TU NOMBRE
+                  </label>
+                  <input
+                    id="player-name"
+                    class="join-input"
+                    maxlength="14"
+                    placeholder="Tu nombre"
+                    autocomplete="nickname"
+                    style="font-size: 16px;"
+                  />
+                </div>
+              </div>
 
-    <div class="form-group">
-      <label>Elige tu Avatar y Color</label>
-      <div class="avatar-grid">
-        <button class="avatar-btn selected" data-avatar="avatar-1" data-color="#2563EB">
-          <img src="src/assets/images/svg/avatar-1.svg" alt="P1" />
-        </button>
-        <button class="avatar-btn" data-avatar="avatar-2" data-color="#EF4444">
-          <img src="src/assets/images/svg/avatar-2.svg" alt="P2" />
-        </button>
-        <button class="avatar-btn" data-avatar="avatar-3" data-color="#10B981">
-          <img src="src/assets/images/svg/avatar-3.svg" alt="P3" />
-        </button>
-        <button class="avatar-btn" data-avatar="avatar-4" data-color="#F59E0B">
-          <img src="src/assets/images/svg/avatar-4.svg" alt="P4" />
-        </button>
+              <!-- Selector de Colores Sólidos Únicos (SIN trajes) -->
+              <div>
+                <label style="display: block; font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 8px;">
+                  ELIGE TU COLOR (ÚNICO POR JUGADOR)
+                </label>
+                <div id="color-grid" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; justify-items: center;"></div>
+              </div>
+
+              <div id="join-error" style="display: none; background: #fee2e2; color: #b91c1c; padding: 10px; border-radius: 12px; font-weight: 800; font-size: 13px; text-align: center;"></div>
+
+              <button type="submit" id="btn-join" class="party-btn btn-emerald" style="width: 100%; padding: 15px; font-size: 19px;">
+                Entrar a la Partida
+              </button>
+            </form>
+          </div>
+
+          <!-- 2. VISTA CONECTADA (MICRÓFONO EN VIVO) -->
+          <div id="active-card" class="glass-panel animate-pop join-panel connected-view">
+            <span id="badge-status" class="status-pill">CONECTADO</span>
+
+            <div id="active-avatar" style="width: 88px; height: 88px; border-radius: 50%; border: 4px solid #ef4444; background: #ef4444; overflow: hidden; display: flex; align-items: center; justify-content: center; font-family: 'Fredoka', sans-serif; font-size: 28px; font-weight: 700; color: #ffffff;">
+              TU
+            </div>
+
+            <div>
+              <h2 id="disp-name" class="font-display" style="font-size: 26px; color: #0f172a;">Nombre</h2>
+              <p id="disp-slot" style="font-size: 13px; font-weight: 800; color: #64748b;">Micrófono en Vivo</p>
+            </div>
+
+            <div class="vu-meter-wrap">
+              <div id="vu-fill" class="vu-meter-fill"></div>
+            </div>
+            <span id="disp-pitch" style="font-size: 14px; font-weight: 800; color: #475569; min-height: 20px;">Esperando voz...</span>
+
+            <div style="display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 8px;">
+              <button type="button" id="btn-mute" class="party-btn btn-neutral" style="width: 100%; padding: 12px 16px; font-size: 15px;">
+                <span id="mute-label">Silenciar Micrófono</span>
+              </button>
+              <button type="button" id="btn-leave" class="party-btn btn-dark" style="width: 100%; padding: 11px 16px; font-size: 14px;">
+                Desconectar
+              </button>
+            </div>
+          </div>
+
+        </div>
       </div>
     </div>
-
-    <button id="btn-join" class="btn-connect">ENTRAR A LA SALA</button>
   </div>
 
-  <!-- Vista Conectada y Transmitiendo -->
-  <div id="active-card" class="mic-card connected-view">
-    <span id="badge-status" class="status-badge">CONECTADO</span>
-    <h2 id="disp-name" class="player-tag">Nombre</h2>
-    <p id="disp-slot" class="player-sub">Micrófono en Vivo</p>
-
-    <div class="vu-meter-wrap">
-      <div id="vu-fill" class="vu-meter-fill"></div>
+  <!-- MODAL CÁMARA SELFIE CON PLANTILLA GUÍA FACIAL SVG -->
+  <div id="cam-modal" class="cam-modal">
+    <div id="cam-ring" style="position: relative; width: 270px; height: 270px; border-radius: 50%; overflow: hidden; border: 5px solid #ef4444;">
+      <video id="cam-video" playsinline muted style="width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
+      <svg viewBox="0 0 200 200" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;">
+        <ellipse cx="100" cy="100" rx="58" ry="72" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="3" stroke-dasharray="7 5" />
+        <circle cx="78" cy="84" r="6" fill="rgba(255,255,255,0.65)" />
+        <circle cx="122" cy="84" r="6" fill="rgba(255,255,255,0.65)" />
+        <path d="M 80 124 Q 100 140 120 124" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="3" stroke-linecap="round" />
+      </svg>
     </div>
-    <span id="disp-pitch" class="pitch-reading">Esperando voz...</span>
-
-    <!-- Silenciar Micrófono -->
-    <div class="mute-box">
-      <button id="btn-mute" class="btn-mute">
-        <span id="mute-label">Silenciar Micrófono</span>
+    <div style="display: flex; gap: 12px;">
+      <button type="button" id="btn-cam-cancel" class="party-btn btn-dark" style="padding: 12px 18px; font-size: 15px;">
+        Cancelar
+      </button>
+      <button type="button" id="btn-cam-snap" class="party-btn btn-emerald" style="padding: 12px 24px; font-size: 17px;">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        Capturar
       </button>
     </div>
+  </div>
 
-    <button id="btn-leave" class="btn-disconnect">Desconectar</button>
-
-    <!-- Overlay Ready Check "¿Estás Listo?" -->
-    <div id="ready-overlay" class="ready-overlay">
-      <h3 id="ready-song-name" class="ready-song-title">Canción</h3>
-      <p class="ready-prompt">¿Estás listo para cantar?</p>
-      <button id="btn-ready-action" class="btn-ready-confirm">¡ESTOY LISTO!</button>
+  <!-- OVERLAY READY CHECK "¿ESTÁS LISTO?" -->
+  <div id="ready-overlay" class="ready-overlay">
+    <div class="glass-panel animate-pop" style="width: min(380px, 92vw); padding: 26px; text-align: center; display: flex; flex-direction: column; gap: 14px;">
+      <h3 id="ready-song-name" class="font-display" style="font-size: 24px; color: #0f172a;">Canción</h3>
+      <p style="font-size: 14px; font-weight: 800; color: #64748b;">¿Estás listo para cantar?</p>
+      <button type="button" id="btn-ready-action" class="party-btn btn-emerald" style="width: 100%; padding: 16px; font-size: 19px;">
+        ¡ESTOY LISTO!
+      </button>
     </div>
+  </div>
 
-    <!-- Overlay Host Desconectado / Sala Pausada -->
-    <div id="disconnected-overlay" class="ready-overlay" style="display: none; background-color: rgba(7, 11, 20, 0.96); z-index: 100;">
-      <h3 class="ready-song-title">SALA PAUSADA</h3>
-      <p class="ready-prompt">El anfitrión ha cerrado o recargado la partida.<br>Reconectando automáticamente...</p>
-      <button id="btn-reconnect" class="btn-connect" style="margin-top: 12px;">RECONECTAR AHORA</button>
+  <!-- OVERLAY HOST DESCONECTADO -->
+  <div id="disconnected-overlay" class="ready-overlay">
+    <div class="glass-panel animate-pop" style="width: min(380px, 92vw); padding: 26px; text-align: center; display: flex; flex-direction: column; gap: 12px;">
+      <h3 class="font-display" style="font-size: 22px; color: #0f172a;">SALA PAUSADA</h3>
+      <p style="font-size: 14px; font-weight: 700; color: #64748b;">El anfitrión ha cerrado o recargado la partida.<br>Reconectando automáticamente...</p>
+      <button type="button" id="btn-reconnect" class="party-btn btn-primary" style="width: 100%; padding: 14px; font-size: 16px;">
+        Reconectar Ahora
+      </button>
     </div>
   </div>
 
   <script type="module">
     import { MqttWssClient } from './src/js/audio/mqttClient.js';
+    import { mountPartyLinesBackdrop } from './src/js/ui/partyBackdrop.js';
+
+    mountPartyLinesBackdrop(document.getElementById('mic-backdrop-canvas'));
+
+    const DEFAULT_PARTY_COLORS = [
+      { id: 'red', name: 'Rojo', hex: '#ef4444' },
+      { id: 'blue', name: 'Azul', hex: '#0ea5e9' },
+      { id: 'green', name: 'Verde', hex: '#10b981' },
+      { id: 'yellow', name: 'Amarillo', hex: '#f59e0b' },
+      { id: 'violet', name: 'Violeta', hex: '#9b5de5' },
+      { id: 'orange', name: 'Naranja', hex: '#fb5607' },
+      { id: 'pink', name: 'Rosa', hex: '#f15bb5' },
+      { id: 'lime', name: 'Lima', hex: '#70e000' },
+      { id: 'cyan', name: 'Turquesa', hex: '#06b6d4' },
+      { id: 'coral', name: 'Coral', hex: '#ff4d6d' }
+    ];
 
     const ICE_SERVERS = [
       { urls: 'stun:stun.l.google.com:19302' },
@@ -332,12 +336,10 @@
     ];
 
     const urlParams = new URLSearchParams(window.location.search);
-    const roomId = urlParams.get('room') || 'hs-default';
+    const hashMatch = window.location.hash.match(/join\/([A-Za-z0-9]{4})/i);
+    let roomId = ((urlParams.get('room') || (hashMatch ? hashMatch[1] : '') || '')).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
     const brokerParam = parseInt(urlParams.get('b') || '0', 10);
     const initialBrokerIndex = isNaN(brokerParam) ? 0 : brokerParam;
-
-    const topicToHost = `hitsing/v1/${roomId}/host`;
-    const topicToMics = `hitsing/v1/${roomId}/mics`;
 
     let mqtt = null;
     let peer = null;
@@ -346,6 +348,7 @@
     let audioCtx = null;
     let analyser = null;
     let mediaStream = null;
+    let camStream = null;
     let wakeLock = null;
     let buffer = null;
     let isBroadcasting = false;
@@ -355,70 +358,186 @@
     let helloTimer = null;
 
     let myPlayerId = 'p_' + Math.random().toString(36).substring(2, 8);
-    let myPlayerName = 'Cantante';
-    let selectedAvatar = 'avatar-1';
-    let selectedColor = '#2563EB';
+    let myPlayerName = '';
+    let selectedColor = DEFAULT_PARTY_COLORS[0].hex;
+    let selfieDataUrl = null;
+    let takenColors = [];
 
+    const joinForm = document.getElementById('join-form');
+    const codeInput = document.getElementById('room-code-input');
+    const nameInput = document.getElementById('player-name');
+    const colorGrid = document.getElementById('color-grid');
+    const selfiePreview = document.getElementById('selfie-preview');
+    const joinError = document.getElementById('join-error');
     const btnJoin = document.getElementById('btn-join');
     const btnLeave = document.getElementById('btn-leave');
     const btnMute = document.getElementById('btn-mute');
     const muteLabel = document.getElementById('mute-label');
-    const nameInput = document.getElementById('player-name');
     const vuFill = document.getElementById('vu-fill');
     const dispPitch = document.getElementById('disp-pitch');
     const badgeStatus = document.getElementById('badge-status');
+    const hostNotice = document.getElementById('host-notice');
 
+    const camModal = document.getElementById('cam-modal');
+    const camVideo = document.getElementById('cam-video');
+    const camRing = document.getElementById('cam-ring');
     const readyOverlay = document.getElementById('ready-overlay');
     const readySongName = document.getElementById('ready-song-name');
     const btnReadyAction = document.getElementById('btn-ready-action');
-    const hostNotice = document.getElementById('host-notice');
 
-    // Restore saved player name for instant re-entry
-    try {
-      const savedName = localStorage.getItem('hitsing_player_name');
-      if (savedName && nameInput) nameInput.value = savedName;
-    } catch (e) {}
-
-    // Same-device BroadcastChannel fallback
-    try {
-      broadcastChan = new BroadcastChannel(`karaoke_room_${roomId}`);
-      broadcastChan.onmessage = (e) => handleHostMessage(e.data);
-    } catch (e) {}
-
-    // Avatar and Color selector
-    document.querySelectorAll('.avatar-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (btn.disabled || btn.classList.contains('disabled-taken')) return;
-        document.querySelectorAll('.avatar-btn').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        selectedAvatar = btn.dataset.avatar;
-        selectedColor = btn.dataset.color;
-      });
+    // Back to Home Landing
+    document.getElementById('btn-back-home').addEventListener('click', () => {
+      window.location.href = 'index.html';
     });
 
-    function setConnectionStatus(state, text) {
-      if (!hostNotice) return;
-      hostNotice.style.display = 'block';
-      hostNotice.textContent = text;
-      if (state === 'ready') {
-        hostNotice.style.backgroundColor = '#064E3B';
-        hostNotice.style.borderColor = '#10B981';
-        hostNotice.style.color = '#10B981';
-      } else if (state === 'connecting') {
-        hostNotice.style.backgroundColor = '#1E293B';
-        hostNotice.style.borderColor = '#334155';
-        hostNotice.style.color = '#94A3B8';
+    // Pre-fill code & saved player name
+    if (roomId) codeInput.value = roomId;
+    try {
+      const savedName = localStorage.getItem('hitsing_player_name');
+      if (savedName) nameInput.value = savedName;
+    } catch (e) {}
+
+    function showError(msg) {
+      if (!msg) {
+        joinError.style.display = 'none';
+        return;
+      }
+      joinError.textContent = msg;
+      joinError.style.display = 'block';
+    }
+
+    function updateSelfiePreview() {
+      selfiePreview.style.borderColor = selectedColor;
+      selfiePreview.style.background = `${selectedColor}33`;
+      if (camRing) camRing.style.borderColor = selectedColor;
+
+      if (selfieDataUrl) {
+        selfiePreview.innerHTML = `<img src="${selfieDataUrl}" alt="Selfie" style="width: 100%; height: 100%; object-fit: cover; display: block;" />`;
       } else {
-        hostNotice.style.backgroundColor = '#1E293B';
-        hostNotice.style.borderColor = '#F59E0B';
-        hostNotice.style.color = '#F59E0B';
+        const initials = (nameInput.value.trim() || 'TU').slice(0, 2).toUpperCase();
+        selfiePreview.textContent = initials;
       }
     }
 
+    function renderColorPalette() {
+      if (takenColors.includes(selectedColor)) {
+        const free = DEFAULT_PARTY_COLORS.find(c => !takenColors.includes(c.hex));
+        if (free) selectedColor = free.hex;
+      }
+
+      colorGrid.innerHTML = DEFAULT_PARTY_COLORS.map(c => {
+        const isTaken = takenColors.includes(c.hex);
+        const isSelected = selectedColor === c.hex && !isTaken;
+        return `
+          <button
+            type="button"
+            class="color-swatch ${isSelected ? 'selected' : ''}"
+            data-color="${c.hex}"
+            ${isTaken ? 'disabled' : ''}
+            title="${isTaken ? c.name + ' (Ocupado)' : c.name}"
+            style="background: ${c.hex};"
+          >${isTaken ? 'X' : ''}</button>
+        `;
+      }).join('');
+
+      colorGrid.querySelectorAll('.color-swatch:not(:disabled)').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedColor = btn.dataset.color;
+          renderColorPalette();
+          updateSelfiePreview();
+        });
+      });
+
+      updateSelfiePreview();
+    }
+
+    renderColorPalette();
+
+    nameInput.addEventListener('input', () => {
+      updateSelfiePreview();
+    });
+
+    codeInput.addEventListener('input', () => {
+      const val = codeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+      codeInput.value = val;
+      if (val.length === 4 && val !== roomId) {
+        roomId = val;
+        takenColors = [];
+        isHostOnline = false;
+        renderColorPalette();
+        initHostConnection();
+      }
+    });
+
+    // Camera Selfie with Facial Guide SVG
+    document.getElementById('btn-open-camera').addEventListener('click', async () => {
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user' },
+          audio: false
+        });
+        camModal.style.display = 'flex';
+        camVideo.srcObject = camStream;
+        camVideo.play().catch(() => {});
+      } catch (e) {
+        showError('No se pudo abrir la cámara frontal. Comprueba los permisos.');
+      }
+    });
+
+    function closeCamera() {
+      if (camStream) {
+        camStream.getTracks().forEach(t => t.stop());
+        camStream = null;
+      }
+      camModal.style.display = 'none';
+    }
+
+    document.getElementById('btn-cam-cancel').addEventListener('click', closeCamera);
+
+    document.getElementById('btn-cam-snap').addEventListener('click', () => {
+      if (!camVideo) return;
+      const size = Math.min(camVideo.videoWidth || 192, camVideo.videoHeight || 192);
+      const sx = ((camVideo.videoWidth || size) - size) / 2;
+      const sy = ((camVideo.videoHeight || size) - size) / 2;
+      const c = document.createElement('canvas');
+      c.width = 192;
+      c.height = 192;
+      const ctx = c.getContext('2d');
+      ctx.translate(192, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(camVideo, sx, sy, size, size, 0, 0, 192, 192);
+      selfieDataUrl = c.toDataURL('image/jpeg', 0.72);
+      updateSelfiePreview();
+      closeCamera();
+    });
+
+    // Connection Status Pill
+    function setConnectionStatus(state, text) {
+      if (!hostNotice) return;
+      hostNotice.textContent = text;
+      if (state === 'ready') {
+        hostNotice.style.background = '#dcfce7';
+        hostNotice.style.color = '#15803d';
+      } else if (state === 'connecting') {
+        hostNotice.style.background = '#e2e8f0';
+        hostNotice.style.color = '#475569';
+      } else {
+        hostNotice.style.background = '#fef3c7';
+        hostNotice.style.color = '#b45309';
+      }
+    }
+
+    function getTopics() {
+      return {
+        toHost: `hitsing/v1/${roomId}/host`,
+        toMics: `hitsing/v1/${roomId}/mics`
+      };
+    }
+
     function onTransportConnected() {
+      if (!roomId || roomId.length !== 4) return;
       sendData({ type: 'hello', id: myPlayerId });
 
-      // Keep pinging hello until host confirms room_state
       if (helloTimer) clearInterval(helloTimer);
       helloTimer = setInterval(() => {
         if (isHostOnline) {
@@ -429,7 +548,6 @@
         sendData({ type: 'hello', id: myPlayerId });
       }, 1500);
 
-      // If user already tapped Join or is actively singing, send player_join immediately
       if (isBroadcasting || pendingJoin) {
         sendJoinPacket();
       }
@@ -441,32 +559,31 @@
         type: 'player_join',
         id: myPlayerId,
         name: myPlayerName,
-        avatar: selectedAvatar,
+        avatar: selfieDataUrl,
         color: selectedColor
       });
     }
 
-    // 1. Primary Instant Connection: MQTT over WSS (~250ms on Wi-Fi, 4G, 5G)
     function initMqttConnection() {
       if (mqtt) mqtt.destroy();
+      if (!roomId || roomId.length !== 4) return;
+      const { toMics } = getTopics();
+
       mqtt = new MqttWssClient({
         brokerIndex: initialBrokerIndex,
         clientId: `hs_mob_${myPlayerId}_${Math.random().toString(36).substring(2, 5)}`,
         onConnect: () => {
-          mqtt.subscribe(topicToMics);
+          mqtt.subscribe(toMics);
           onTransportConnected();
         },
         onMessage: (_topic, payloadText) => {
           try {
-            const msg = JSON.parse(payloadText);
-            handleHostMessage(msg);
+            handleHostMessage(JSON.parse(payloadText));
           } catch (e) {}
         },
         onClose: () => {
-          if (!dataConn || !dataConn.open) {
-            if (isBroadcasting) {
-              badgeStatus.textContent = 'RECONECTANDO...';
-            }
+          if (isBroadcasting && (!dataConn || !dataConn.open)) {
+            badgeStatus.textContent = 'RECONECTANDO...';
           }
         },
         onError: () => {}
@@ -474,9 +591,8 @@
       mqtt.connect();
     }
 
-    // 2. Secondary Parallel Fallback: PeerJS WebRTC
     function initPeerFallback() {
-      if (typeof window.Peer === 'undefined') return;
+      if (typeof window.Peer === 'undefined' || !roomId || roomId.length !== 4) return;
       try {
         if (peer) {
           try { peer.destroy(); } catch (e) {}
@@ -487,9 +603,7 @@
         });
         peer.on('open', () => {
           dataConn = peer.connect(roomId, { reliable: false });
-          dataConn.on('open', () => {
-            onTransportConnected();
-          });
+          dataConn.on('open', () => onTransportConnected());
           dataConn.on('data', (data) => handleHostMessage(data));
           dataConn.on('close', () => {});
         });
@@ -497,20 +611,33 @@
       } catch (e) {}
     }
 
+    function initBroadcastChannel() {
+      if (broadcastChan) {
+        try { broadcastChan.close(); } catch (e) {}
+      }
+      if (!roomId || roomId.length !== 4) return;
+      try {
+        broadcastChan = new BroadcastChannel(`karaoke_room_${roomId}`);
+        broadcastChan.onmessage = (e) => handleHostMessage(e.data);
+      } catch (e) {}
+    }
+
     function initHostConnection() {
-      setConnectionStatus('connecting', 'Conectando con la sala...');
+      if (!roomId || roomId.length !== 4) {
+        setConnectionStatus('waiting', 'Introduce el código');
+        return;
+      }
+      setConnectionStatus('connecting', 'Conectando...');
+      initBroadcastChannel();
       initMqttConnection();
       initPeerFallback();
     }
 
-    // Start connecting immediately as soon as the QR page opens
     initHostConnection();
 
     async function requestWakeLock() {
       if ('wakeLock' in navigator) {
-        try {
-          wakeLock = await navigator.wakeLock.request('screen');
-        } catch (e) {}
+        try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
       }
     }
 
@@ -521,7 +648,6 @@
       }
     }
 
-    // Keep audio & connection alive if user locks screen or switches apps briefly
     document.addEventListener('visibilitychange', async () => {
       if (document.visibilityState === 'visible' && isBroadcasting) {
         if (audioCtx && audioCtx.state === 'suspended') {
@@ -536,20 +662,33 @@
       }
     });
 
-    btnJoin.addEventListener('click', async () => {
+    joinForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showError('');
+
+      const enteredCode = codeInput.value.trim().toUpperCase();
+      if (enteredCode.length !== 4) {
+        showError('Introduce el código de sala de 4 caracteres.');
+        return;
+      }
+      if (enteredCode !== roomId) {
+        roomId = enteredCode;
+        initHostConnection();
+      }
+
       myPlayerName = nameInput.value.trim() || 'Cantante';
       try { localStorage.setItem('hitsing_player_name', myPlayerName); } catch (e) {}
 
       btnJoin.disabled = true;
-      btnJoin.textContent = 'ACTIVANDO MICRÓFONO...';
+      btnJoin.textContent = 'Activando micrófono...';
 
-      // CRITICAL FOR iOS SAFARI: Trigger AudioContext & getUserMedia directly inside click handler
+      // CRITICAL FOR iOS SAFARI: Trigger AudioContext & getUserMedia directly inside click/submit gesture
       try {
         await startMicrophone();
       } catch (err) {
         btnJoin.disabled = false;
-        btnJoin.textContent = 'ENTRAR A LA SALA';
-        alert('Debes permitir el acceso al micrófono en tu navegador para cantar.');
+        btnJoin.textContent = 'Entrar a la Partida';
+        showError('Debes permitir el acceso al micrófono en tu navegador para cantar.');
         return;
       }
 
@@ -565,19 +704,25 @@
       document.getElementById('join-card').style.display = 'none';
       document.getElementById('active-card').style.display = 'flex';
       document.getElementById('disp-name').textContent = myPlayerName;
-      document.getElementById('disp-name').style.color = selectedColor;
-      document.getElementById('disp-slot').textContent = 'Micrófono en Vivo';
-      badgeStatus.textContent = isHostOnline ? 'CONECTADO' : 'CONECTANDO...';
 
+      const activeAvatar = document.getElementById('active-avatar');
+      activeAvatar.style.borderColor = selectedColor;
+      activeAvatar.style.background = selectedColor;
+      if (selfieDataUrl) {
+        activeAvatar.innerHTML = `<img src="${selfieDataUrl}" alt="${myPlayerName}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />`;
+      } else {
+        activeAvatar.textContent = myPlayerName.slice(0, 2).toUpperCase();
+      }
+
+      badgeStatus.textContent = isHostOnline ? 'CONECTADO' : 'CONECTANDO...';
       startPitchLoop(myPlayerName);
     });
 
     btnMute.addEventListener('click', () => {
       isMuted = !isMuted;
-      btnMute.classList.toggle('is-muted', isMuted);
       badgeStatus.classList.toggle('muted', isMuted);
       badgeStatus.textContent = isMuted ? 'SILENCIADO' : 'CONECTADO';
-      muteLabel.textContent = isMuted ? 'Micrófono Silenciado' : 'Silenciar Micrófono';
+      muteLabel.textContent = isMuted ? 'Activar Micrófono' : 'Silenciar Micrófono';
       if (isMuted) {
         vuFill.style.width = '0%';
         dispPitch.textContent = 'Micrófono apagado';
@@ -588,12 +733,9 @@
       if (navigator.vibrate) {
         try { navigator.vibrate(80); } catch (e) {}
       }
-      btnReadyAction.classList.add('confirmed');
+      btnReadyAction.disabled = true;
       btnReadyAction.textContent = '¡LISTO! ESPERANDO AL HOST...';
-      sendData({
-        type: 'player_ready',
-        id: myPlayerId
-      });
+      sendData({ type: 'player_ready', id: myPlayerId });
     });
 
     btnLeave.addEventListener('click', () => {
@@ -603,7 +745,7 @@
       document.getElementById('active-card').style.display = 'none';
       document.getElementById('join-card').style.display = 'block';
       btnJoin.disabled = false;
-      btnJoin.textContent = 'ENTRAR A LA SALA';
+      btnJoin.textContent = 'Entrar a la Partida';
     });
 
     const cleanupOnExit = () => {
@@ -616,16 +758,8 @@
     window.addEventListener('beforeunload', cleanupOnExit);
     window.addEventListener('pagehide', cleanupOnExit);
 
-    function showDisconnectedOverlay() {
-      const overlay = document.getElementById('disconnected-overlay');
-      if (overlay && document.getElementById('active-card').style.display === 'flex') {
-        overlay.style.display = 'flex';
-      }
-    }
-
     document.getElementById('btn-reconnect').addEventListener('click', () => {
-      const overlay = document.getElementById('disconnected-overlay');
-      if (overlay) overlay.style.display = 'none';
+      document.getElementById('disconnected-overlay').style.display = 'none';
       initHostConnection();
     });
 
@@ -634,9 +768,7 @@
 
       if (msg.type === 'ping') {
         isHostOnline = true;
-        if (isBroadcasting && !isMuted) {
-          badgeStatus.textContent = 'CONECTADO';
-        }
+        if (isBroadcasting && !isMuted) badgeStatus.textContent = 'CONECTADO';
         const disOverlay = document.getElementById('disconnected-overlay');
         if (disOverlay && disOverlay.style.display === 'flex') {
           disOverlay.style.display = 'none';
@@ -645,61 +777,41 @@
         sendData({ type: 'pong', id: myPlayerId, time: msg.time });
       } else if (msg.type === 'host_disconnected') {
         isHostOnline = false;
-        showDisconnectedOverlay();
+        if (isBroadcasting) {
+          document.getElementById('disconnected-overlay').style.display = 'flex';
+        }
       } else if (msg.type === 'kicked') {
         if (msg.targetId && msg.targetId !== myPlayerId) return;
         stopMicrophone();
         releaseWakeLock();
-        alert('Has sido expulsado de la sala por el Administrador.');
         document.getElementById('active-card').style.display = 'none';
         document.getElementById('join-card').style.display = 'block';
         btnJoin.disabled = false;
-        btnJoin.textContent = 'ENTRAR A LA SALA';
+        btnJoin.textContent = 'Entrar a la Partida';
+        showError('Has sido expulsado de la sala por el Administrador.');
       } else if (msg.type === 'room_state') {
         isHostOnline = true;
-        setConnectionStatus('ready', 'Sala conectada • Listo para entrar');
+        setConnectionStatus('ready', 'Sala lista');
+        document.getElementById('disconnected-overlay').style.display = 'none';
+        if (isBroadcasting && !isMuted) badgeStatus.textContent = 'CONECTADO';
 
-        const disOverlay = document.getElementById('disconnected-overlay');
-        if (disOverlay) disOverlay.style.display = 'none';
-
-        if (isBroadcasting && !isMuted) {
-          badgeStatus.textContent = 'CONECTADO';
-        }
-
-        const isActive = (document.getElementById('active-card') && document.getElementById('active-card').style.display === 'flex') || isBroadcasting;
-        if (isActive) return;
-
-        const takenColors = msg.takenColors || [];
-        const takenAvatars = msg.takenAvatars || [];
-
-        document.querySelectorAll('.avatar-btn').forEach(btn => {
-          const color = btn.dataset.color;
-          const avatar = btn.dataset.avatar;
-          const isTaken = takenColors.includes(color) || takenAvatars.includes(avatar);
-          btn.disabled = isTaken;
-          btn.classList.toggle('disabled-taken', isTaken);
-        });
-
-        // If currently selected color/avatar is taken, automatically switch to first free
-        const currentBtn = document.querySelector(`.avatar-btn[data-color="${selectedColor}"]`);
-        if (!currentBtn || currentBtn.disabled) {
-          const firstFree = document.querySelector('.avatar-btn:not(.disabled-taken)');
-          if (firstFree) {
-            firstFree.click();
-          } else {
+        if (!isBroadcasting) {
+          takenColors = msg.takenColors || [];
+          renderColorPalette();
+          if ((msg.playerCount || 0) >= 4) {
             btnJoin.disabled = true;
-            btnJoin.textContent = 'SALA LLENA (MÁXIMO 4)';
+            btnJoin.textContent = 'Sala llena (Máx. 4)';
+          } else {
+            btnJoin.disabled = false;
+            btnJoin.textContent = 'Entrar a la Partida';
           }
-        } else if (btnJoin.textContent === 'SALA LLENA (MÁXIMO 4)') {
-          btnJoin.disabled = false;
-          btnJoin.textContent = 'ENTRAR A LA SALA';
         }
       } else if (msg.type === 'ready_check_start') {
         if (navigator.vibrate) {
           try { navigator.vibrate([200, 100, 200, 100, 300]); } catch (e) {}
         }
         readySongName.textContent = msg.songTitle || 'Canción';
-        btnReadyAction.classList.remove('confirmed');
+        btnReadyAction.disabled = false;
         btnReadyAction.textContent = '¡ESTOY LISTO!';
         readyOverlay.style.display = 'flex';
       } else if (msg.type === 'game_started') {
@@ -718,16 +830,13 @@
       if (audioCtx.state === 'suspended') {
         await audioCtx.resume();
       }
-
       try {
         mediaStream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
         });
       } catch (e) {
-        // Fallback for older mobile browsers that reject strict audio constraints
         mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       }
-
       const source = audioCtx.createMediaStreamSource(mediaStream);
       analyser = audioCtx.createAnalyser();
       analyser.fftSize = 2048;
@@ -750,21 +859,13 @@
 
     function startPitchLoop(name) {
       let lastSentTime = 0;
-
       const tick = () => {
         if (!isBroadcasting || !analyser) return;
-
         const now = Date.now();
 
         if (isMuted) {
           if (now - lastSentTime > 200) {
-            sendData({
-              type: 'player_pitch',
-              id: myPlayerId,
-              pitch: null,
-              volume: 0,
-              isSinging: false
-            });
+            sendData({ type: 'player_pitch', id: myPlayerId, pitch: null, volume: 0, isSinging: false });
             lastSentTime = now;
           }
           requestAnimationFrame(tick);
@@ -772,12 +873,10 @@
         }
 
         analyser.getFloatTimeDomainData(buffer);
-
         let sumSq = 0;
         for (let i = 0; i < buffer.length; i++) sumSq += buffer[i] * buffer[i];
         const rms = Math.sqrt(sumSq / buffer.length);
         const vol = Math.min(1, rms * 8);
-
         vuFill.style.width = Math.round(vol * 100) + '%';
 
         let detectedPitch = null;
@@ -800,14 +899,13 @@
           sendData({
             type: 'player_pitch',
             id: myPlayerId,
-            name: name,
+            name,
             pitch: detectedPitch,
             volume: vol,
-            isSinging: isSinging
+            isSinging
           });
           lastSentTime = now;
         }
-
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
@@ -818,9 +916,10 @@
     }
 
     function sendData(msg) {
+      if (!roomId || roomId.length !== 4) return;
       let sentViaMqtt = false;
       if (mqtt && mqtt.isConnected) {
-        sentViaMqtt = mqtt.publish(topicToHost, msg);
+        sentViaMqtt = mqtt.publish(getTopics().toHost, msg);
       }
       if (!sentViaMqtt && dataConn && dataConn.open) {
         try { dataConn.send(msg); } catch (e) {}
@@ -832,10 +931,8 @@
 
     function detectFrequency(buf, sampleRate) {
       const size = buf.length;
-      const maxLag = Math.floor(sampleRate / 70);   // ~630 samples (70 Hz)
-      const minLag = Math.floor(sampleRate / 1100); // ~40 samples (1100 Hz)
-
-      // 1. Normalized Square Difference Function (NSDF)
+      const maxLag = Math.floor(sampleRate / 70);
+      const minLag = Math.floor(sampleRate / 1100);
       const nsdf = new Float32Array(maxLag + 2);
 
       for (let lag = minLag; lag <= maxLag; lag++) {
@@ -848,50 +945,30 @@
           sum2 += buf[i + lag] * buf[i + lag];
         }
         const norm = Math.sqrt(sum1 * sum2);
-        if (norm > 0.0001) {
-          nsdf[lag] = (2 * corr) / (sum1 + sum2);
-        } else {
-          nsdf[lag] = 0;
-        }
+        nsdf[lag] = norm > 0.0001 ? (2 * corr) / (sum1 + sum2) : 0;
       }
 
-      // 2. Find local maxima (peaks)
       const peaks = [];
       for (let lag = minLag + 1; lag < maxLag; lag++) {
         if (nsdf[lag] > nsdf[lag - 1] && nsdf[lag] >= nsdf[lag + 1] && nsdf[lag] > 0.35) {
           peaks.push({ lag, value: nsdf[lag] });
         }
       }
-
       if (peaks.length === 0) return -1;
 
-      // 3. Find global maximum peak
       let maxPeakVal = 0;
       for (const p of peaks) {
         if (p.value > maxPeakVal) maxPeakVal = p.value;
       }
-
       if (maxPeakVal < 0.40) return -1;
 
-      // 4. MPM First-Peak Picking: eliminates octave doubling/halving
       const threshold = maxPeakVal * 0.80;
-      let chosenPeak = null;
-      for (const p of peaks) {
-        if (p.value >= threshold) {
-          chosenPeak = p;
-          break;
-        }
-      }
-
-      if (!chosenPeak) chosenPeak = peaks[0];
-
+      let chosenPeak = peaks.find(p => p.value >= threshold) || peaks[0];
       const bestLag = chosenPeak.lag;
 
-      // 5. 3-point parabolic interpolation for sub-cent precision
       const prev = nsdf[bestLag - 1];
       const curr = nsdf[bestLag];
       const next = nsdf[bestLag + 1];
-
       const denom = 2 * (2 * curr - prev - next);
       const delta = denom !== 0 ? (next - prev) / denom : 0;
       const trueLag = bestLag + (isFinite(delta) && Math.abs(delta) < 1 ? delta : 0);
