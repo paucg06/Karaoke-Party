@@ -45,11 +45,11 @@
           <img src="src/assets/images/png/logo.png" alt="HitSing" class="party-landing-logo animate-pop" />
 
           <div class="party-landing-actions animate-pop">
-            <button id="nav-btn-create" class="party-btn btn-primary" style="width: 100%; padding: 20px 24px; font-size: 22px;">
-              Crear Partida
+            <button id="nav-btn-create" class="party-btn btn-purple" style="width: 100%; padding: 20px 24px; font-size: 22px;">
+              Crear Sala
             </button>
             <button id="nav-btn-join" class="party-btn btn-sky" style="width: 100%; padding: 18px 24px; font-size: 21px;">
-              Unirse a Partida
+              Unirse a Sala
             </button>
           </div>
         </div>
@@ -57,7 +57,7 @@
     </div>
   </section>
 
-  <!-- 2. SALA HOST DE 2 PANELES ESTÁNDAR ETERNODEV PARTY GAMES (PartyHostLobby) -->
+  <!-- 2. SALA HOST DE PANTALLA COMPLETA (QR + ESCENARIO DISCORD + JUGADORES) -->
   <section id="view-host-lobby" class="party-screen hidden">
     <div class="party-backdrop">
       <canvas id="lobby-backdrop-canvas" class="party-backdrop-canvas"></canvas>
@@ -88,7 +88,17 @@
             </div>
           </div>
 
-          <!-- Panel Derecho: Jugadores Conectados y Botón Comenzar a Cantar -->
+          <!-- Centro: Escenario de Cantantes en Vivo (Estilo Discord con Aro Iluminado) -->
+          <div class="party-stage-center animate-pop">
+            <img src="src/assets/images/png/logo.png" alt="HitSing" class="stage-header-logo" />
+            <div class="stage-tip-pill">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+              <span>Prueba tu micrófono: tu círculo se iluminará al cantar</span>
+            </div>
+            <div id="lobby-stage-grid" class="stage-singers-grid"></div>
+          </div>
+
+          <!-- Panel Derecho: Jugadores Conectados y Botón Cantar -->
           <div class="glass-panel animate-pop party-lobby-right">
             <div style="display: flex; align-items: center; justify-content: space-between;">
               <h2 id="lobby-players-heading" style="font-size: 22px;">Jugadores (0/4)</h2>
@@ -100,9 +110,9 @@
               </div>
             </div>
 
-            <button id="btn-lobby-start" class="party-btn btn-emerald" style="width: 100%; padding: 16px 20px; font-size: 20px;">
+            <button id="btn-lobby-start" class="party-btn btn-purple" style="width: 100%; padding: 16px 20px; font-size: 22px;">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-              Comenzar a Cantar
+              Cantar
             </button>
           </div>
 

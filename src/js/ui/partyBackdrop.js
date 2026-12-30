@@ -1,9 +1,9 @@
 /**
- * EternoDev PartyLinesBackdrop — Vanilla JS Canvas implementation
- * Exact visual match to resources/PartyLinesBackdrop.jsx (42 floating colored rounded lines).
+ * EternoDev PartyLinesBackdrop — HitSing Purple Edition
+ * Flat dark violet backdrop with floating purple/magenta/lavender rounded lines.
  */
 
-const LINE_COLORS = ['#fde047', '#38bdf8', '#f43f5e', '#4ade80', '#c084fc', '#ffffff', '#fb923c'];
+const LINE_COLORS = ['#a855f7', '#c084fc', '#e879f9', '#7c3aed', '#9333ea', '#d8b4fe', '#38bdf8', '#f472b6'];
 
 export function mountPartyLinesBackdrop(canvas) {
   if (!canvas) return () => {};
@@ -17,17 +17,17 @@ export function mountPartyLinesBackdrop(canvas) {
   resize();
   window.addEventListener('resize', resize);
 
-  const particles = Array.from({ length: 42 }, (_, i) => ({
+  const particles = Array.from({ length: 48 }, (_, i) => ({
     x: Math.random() * window.innerWidth,
     y: Math.random() * window.innerHeight,
-    len: 36 + Math.random() * 68,
+    len: 36 + Math.random() * 72,
     width: 5 + Math.random() * 6,
     speedX: (0.45 + Math.random() * 0.9) * (i % 2 === 0 ? 1 : -1),
     speedY: -(0.5 + Math.random() * 1.1),
     angle: -Math.PI / 4 + (Math.random() - 0.5) * 0.65,
     spin: (Math.random() - 0.5) * 0.012,
     color: LINE_COLORS[i % LINE_COLORS.length],
-    alpha: 0.38 + Math.random() * 0.42
+    alpha: 0.34 + Math.random() * 0.44
   }));
 
   const draw = () => {

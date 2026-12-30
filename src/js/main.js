@@ -45,6 +45,8 @@ class App {
     this.lobbyRoomCodeEl = document.getElementById('lobby-room-code');
     this.lobbyPlayersHeading = document.getElementById('lobby-players-heading');
     this.lobbyPlayersList = document.getElementById('lobby-players-list');
+    this.lobbyStageGrid = document.getElementById('lobby-stage-grid');
+    this.speakingTimers = new Map();
 
     // Leaderboard controls
     this.btnCloseLeaderboard = document.getElementById('btn-close-leaderboard');
@@ -381,6 +383,40 @@ class App {
       this.lobbyPlayersHeading.textContent = `Jugadores (${players.length}/4)`;
     }
 
+    // Render Center Stage (4 Discord-style Speaking Circles)
+    if (this.lobbyStageGrid) {
+      let stageHtml = '';
+      for (let i = 0; i < 4; i++) {
+        const p = players[i];
+        if (p) {
+          const isPhoto = p.avatar && (p.avatar.startsWith('data:') || p.avatar.startsWith('http'));
+          const initials = (p.name || 'TU').trim().slice(0, 2).toUpperCase();
+          const color = p.color || '#9333ea';
+          const ringContent = isPhoto ? `<img src="${p.avatar}" alt="${p.name}" />` : initials;
+          stageHtml += `
+            <div class="stage-singer-slot" id="stage-slot-${p.id}">
+              <div class="stage-avatar-ring" style="border-color: ${color}; background: ${color};">
+                ${ringContent}
+              </div>
+              <span class="stage-singer-name">${p.name}</span>
+              <span class="stage-mic-pill" id="stage-pill-${p.id}">Listo para cantar</span>
+            </div>
+          `;
+        } else {
+          stageHtml += `
+            <div class="stage-singer-slot empty">
+              <div class="stage-avatar-ring" style="border-style: dashed; border-color: rgba(192, 132, 252, 0.35); background: rgba(76, 29, 149, 0.25);">
+                <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="rgba(192, 132, 252, 0.65)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+              </div>
+              <span class="stage-singer-name">Cantante ${i + 1}</span>
+              <span class="stage-mic-pill">Escanea el QR</span>
+            </div>
+          `;
+        }
+      }
+      this.lobbyStageGrid.innerHTML = stageHtml;
+    }
+
     if (!this.lobbyPlayersList) return;
 
     if (players.length === 0) {
@@ -493,6 +529,31 @@ class App {
   }
 
   onMobilePitch(id, pitch, vol, isSinging) {
+    // Update Discord-style speaking ring in Host Lobby Center Stage
+    if (this.viewHostLobby && !this.viewHostLobby.classList.contains('hidden')) {
+      const slotEl = document.getElementById(`stage-slot-${id}`);
+      const pillEl = document.getElementById(`stage-pill-${id}`);
+      if (slotEl) {
+        const isActiveVoice = (vol && vol > 0.08) || isSinging;
+        if (isActiveVoice) {
+          slotEl.classList.add('speaking');
+          if (pillEl) {
+            if (isSinging && pitch !== null) {
+              const noteInfo = this.pitchToNoteInfo(pitch);
+              pillEl.textContent = `${noteInfo.name} • ${Math.round(noteInfo.freq)} Hz`;
+            } else {
+              pillEl.textContent = 'Cantando...';
+            }
+          }
+          if (this.speakingTimers.has(id)) clearTimeout(this.speakingTimers.get(id));
+          this.speakingTimers.set(id, setTimeout(() => {
+            slotEl.classList.remove('speaking');
+            if (pillEl) pillEl.textContent = 'Listo para cantar';
+          }, 360));
+        }
+      }
+    }
+
     if (!this.playersModal.classList.contains('hidden')) {
       // 1. Update individual player card
       const vu = document.getElementById(`lobby-vu-${id}`);
