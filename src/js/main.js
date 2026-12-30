@@ -296,9 +296,13 @@ class App {
       this.lobbyRoomCodeEl.textContent = this.roomId;
     }
 
-    // Always resolve mic.html safely even if current URL lacks trailing slash
+    // If running locally (localhost/127.0.0.1), point QR to live HTTPS GitHub Pages mic.html
+    // so physical phones can reach it and use microphone/camera over HTTPS while syncing to localhost via WSS!
     const cleanHref = window.location.href.split('?')[0].split('#')[0];
-    const baseHref = (cleanHref.endsWith('/') || cleanHref.endsWith('.html')) ? cleanHref : `${cleanHref}/`;
+    const isLocal = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+    const baseHref = isLocal
+      ? 'https://paucg06.github.io/Karaoke-Party/'
+      : ((cleanHref.endsWith('/') || cleanHref.endsWith('.html')) ? cleanHref : `${cleanHref}/`);
     const mobileUrlObj = new URL('mic.html', baseHref);
     mobileUrlObj.searchParams.set('room', this.roomId);
     mobileUrlObj.searchParams.set('b', String(brokerIdx));
