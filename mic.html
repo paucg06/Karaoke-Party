@@ -251,14 +251,14 @@
     <h1 class="mic-title">CONECTAR MICRÓFONO</h1>
     <p class="mic-sub">Únete a la sala de karaoke con tu móvil</p>
 
-    <!-- Aviso si el Host aún no ha abierto la web -->
-    <div id="host-notice" style="display: none; background-color: #1E293B; border: 1px solid #F59E0B; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #F59E0B; margin-bottom: 16px; text-align: center;">
-      ⚠️ Esperando al Administrador... Abre la pantalla del juego en el ordenador para iniciar la sala.
+    <!-- Aviso de estado de conexión con la sala -->
+    <div id="host-notice" style="display: block; background-color: #1E293B; border: 1px solid #334155; border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 700; color: #94A3B8; margin-bottom: 16px; text-align: center;">
+      Conectando con la sala...
     </div>
 
     <div class="form-group">
       <label for="player-name">Tu Nombre</label>
-      <input type="text" id="player-name" placeholder="Escribe tu nombre..." maxlength="12" />
+      <input type="text" id="player-name" placeholder="Escribe tu nombre..." maxlength="12" autocomplete="nickname" />
     </div>
 
     <div class="form-group">
@@ -311,47 +311,53 @@
 
     <!-- Overlay Host Desconectado / Sala Pausada -->
     <div id="disconnected-overlay" class="ready-overlay" style="display: none; background-color: rgba(7, 11, 20, 0.96); z-index: 100;">
-      <span style="font-size: 36px; display: block; margin-bottom: 10px;">⚠️</span>
       <h3 class="ready-song-title">SALA PAUSADA</h3>
-      <p class="ready-prompt">El anfitrión ha cerrado o recargado la partida.<br>Esperando a que vuelva a abrir la sala...</p>
-      <button id="btn-reconnect" class="btn-connect" style="margin-top: 12px;">RECONECTAR</button>
+      <p class="ready-prompt">El anfitrión ha cerrado o recargado la partida.<br>Reconectando automáticamente...</p>
+      <button id="btn-reconnect" class="btn-connect" style="margin-top: 12px;">RECONECTAR AHORA</button>
     </div>
   </div>
 
   <script type="module">
-    const urlParams = new URLSearchParams(window.location.search);
-    const roomId = urlParams.get('room') || 'karaoke-party-paucg06';
+    import { MqttWssClient } from './src/js/audio/mqttClient.js';
 
+    const ICE_SERVERS = [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
+      { urls: 'stun:stun.cloudflare.com:3478' },
+      { urls: 'stun:openrelay.metered.ca:80' },
+      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+    ];
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const roomId = urlParams.get('room') || 'hs-default';
+    const brokerParam = parseInt(urlParams.get('b') || '0', 10);
+    const initialBrokerIndex = isNaN(brokerParam) ? 0 : brokerParam;
+
+    const topicToHost = `hitsing/v1/${roomId}/host`;
+    const topicToMics = `hitsing/v1/${roomId}/mics`;
+
+    let mqtt = null;
     let peer = null;
     let dataConn = null;
     let broadcastChan = null;
     let audioCtx = null;
     let analyser = null;
     let mediaStream = null;
+    let wakeLock = null;
     let buffer = null;
     let isBroadcasting = false;
     let isMuted = false;
     let isHostOnline = false;
+    let pendingJoin = false;
+    let helloTimer = null;
+
     let myPlayerId = 'p_' + Math.random().toString(36).substring(2, 8);
     let myPlayerName = 'Cantante';
     let selectedAvatar = 'avatar-1';
     let selectedColor = '#2563EB';
-
-    try {
-      broadcastChan = new BroadcastChannel('karaoke_room_sync');
-      broadcastChan.onmessage = (e) => handleHostMessage(e.data);
-    } catch(e) {}
-
-    // Avatar and Color selector
-    document.querySelectorAll('.avatar-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (btn.disabled || btn.classList.contains('disabled-taken')) return;
-        document.querySelectorAll('.avatar-btn').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        selectedAvatar = btn.dataset.avatar;
-        selectedColor = btn.dataset.color;
-      });
-    });
 
     const btnJoin = document.getElementById('btn-join');
     const btnLeave = document.getElementById('btn-leave');
@@ -367,173 +373,70 @@
     const btnReadyAction = document.getElementById('btn-ready-action');
     const hostNotice = document.getElementById('host-notice');
 
-    // ICE servers: STUN de Google + STUN y TURN de Open Relay (Metered) para atravesar routers/firewalls y NAT simetricos de WiFi
-    const ICE_SERVERS = [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'stun:stun2.l.google.com:19302' },
-      { urls: 'stun:openrelay.metered.ca:80' },
-      {
-        urls: 'turn:openrelay.metered.ca:80',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      },
-      {
-        urls: 'turn:openrelay.metered.ca:443',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      },
-      {
-        urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      }
-    ];
+    // Restore saved player name for instant re-entry
+    try {
+      const savedName = localStorage.getItem('hitsing_player_name');
+      if (savedName && nameInput) nameInput.value = savedName;
+    } catch (e) {}
 
-    let retryCount = 0;
-    const MAX_RETRIES = 10;
-    let retryTimer = null;
+    // Same-device BroadcastChannel fallback
+    try {
+      broadcastChan = new BroadcastChannel(`karaoke_room_${roomId}`);
+      broadcastChan.onmessage = (e) => handleHostMessage(e.data);
+    } catch (e) {}
 
-    function updateConnectionStatus(text, isError) {
+    // Avatar and Color selector
+    document.querySelectorAll('.avatar-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled || btn.classList.contains('disabled-taken')) return;
+        document.querySelectorAll('.avatar-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedAvatar = btn.dataset.avatar;
+        selectedColor = btn.dataset.color;
+      });
+    });
+
+    function setConnectionStatus(state, text) {
       if (!hostNotice) return;
       hostNotice.style.display = 'block';
-      hostNotice.style.borderColor = isError ? '#EF4444' : '#F59E0B';
-      hostNotice.style.color = isError ? '#EF4444' : '#F59E0B';
       hostNotice.textContent = text;
+      if (state === 'ready') {
+        hostNotice.style.backgroundColor = '#064E3B';
+        hostNotice.style.borderColor = '#10B981';
+        hostNotice.style.color = '#10B981';
+      } else if (state === 'connecting') {
+        hostNotice.style.backgroundColor = '#1E293B';
+        hostNotice.style.borderColor = '#334155';
+        hostNotice.style.color = '#94A3B8';
+      } else {
+        hostNotice.style.backgroundColor = '#1E293B';
+        hostNotice.style.borderColor = '#F59E0B';
+        hostNotice.style.color = '#F59E0B';
+      }
     }
 
-    function scheduleRetry() {
-      if (retryTimer) clearTimeout(retryTimer);
-      retryCount++;
-      if (retryCount > MAX_RETRIES) {
-        updateConnectionStatus(
-          '❌ No se pudo conectar con el Host. Asegúrate de que el juego está abierto en el ordenador y vuelve a escanear el QR.',
-          true
-        );
-        btnJoin.disabled = true;
-        btnJoin.textContent = 'SIN CONEXIÓN';
-        return;
-      }
-      const delay = Math.min(2000 + retryCount * 1000, 8000);
-      updateConnectionStatus(
-        `⏳ Conectando con el Host... (intento ${retryCount}/${MAX_RETRIES})`,
-        false
-      );
-      retryTimer = setTimeout(() => {
-        if (peer && !peer.destroyed) {
-          try { peer.destroy(); } catch (e) {}
-          peer = null;
+    function onTransportConnected() {
+      sendData({ type: 'hello', id: myPlayerId });
+
+      // Keep pinging hello until host confirms room_state
+      if (helloTimer) clearInterval(helloTimer);
+      helloTimer = setInterval(() => {
+        if (isHostOnline) {
+          clearInterval(helloTimer);
+          helloTimer = null;
+          return;
         }
-        dataConn = null;
-        initHostConnection();
-      }, delay);
-    }
+        sendData({ type: 'hello', id: myPlayerId });
+      }, 1500);
 
-    function initHostConnection() {
-      if (typeof window.Peer === 'undefined') return;
-      if (retryTimer) clearTimeout(retryTimer);
-
-      updateConnectionStatus('⏳ Conectando con el Host...', false);
-      btnJoin.disabled = true;
-      btnJoin.textContent = 'Conectando...';
-
-      try {
-        peer = new window.Peer({ debug: 1, config: { iceServers: ICE_SERVERS } });
-
-        peer.on('open', () => {
-          dataConn = peer.connect(roomId, { reliable: true });
-
-          // Timeout de seguridad: si la conexión no abre en 10s, reintentar
-          const connTimeout = setTimeout(() => {
-            if (!dataConn || !dataConn.open) {
-              console.warn('[Móvil] Timeout al conectar con el host. Reintentando...');
-              try { if (dataConn) dataConn.close(); } catch (e) {}
-              scheduleRetry();
-            }
-          }, 10000);
-
-          dataConn.on('open', () => {
-            clearTimeout(connTimeout);
-            console.log('[Móvil] Enlazado con el Administrador');
-            retryCount = 0;
-            if (retryTimer) clearTimeout(retryTimer);
-            isHostOnline = true;
-            if (hostNotice) hostNotice.style.display = 'none';
-            btnJoin.disabled = false;
-            btnJoin.textContent = 'ENTRAR A LA SALA';
-            const disOverlay = document.getElementById('disconnected-overlay');
-            if (disOverlay) disOverlay.style.display = 'none';
-
-            // Si ya estaba activo y ha reconectado, reenviar join
-            if (isBroadcasting) {
-              sendData({
-                type: 'player_join',
-                id: myPlayerId,
-                name: myPlayerName,
-                avatar: selectedAvatar,
-                color: selectedColor
-              });
-            }
-          });
-
-          dataConn.on('close', () => {
-            isHostOnline = false;
-            console.warn('[Móvil] Conexión cerrada con el host');
-            showDisconnectedOverlay();
-          });
-
-          dataConn.on('data', (data) => {
-            handleHostMessage(data);
-          });
-
-          dataConn.on('error', (err) => {
-            console.warn('[Móvil] DataConn error:', err);
-            scheduleRetry();
-          });
-        });
-
-        peer.on('error', (err) => {
-          isHostOnline = false;
-          console.warn('[Móvil] Peer error:', err.type, err);
-          if (err.type === 'peer-unavailable') {
-            // El host no está registrado aún en el servidor de señalización
-            scheduleRetry();
-          } else if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') {
-            scheduleRetry();
-          } else {
-            if (hostNotice) hostNotice.style.display = 'block';
-          }
-        });
-
-        peer.on('disconnected', () => {
-          if (peer && !peer.destroyed) {
-            try { peer.reconnect(); } catch (e) {}
-          }
-        });
-
-      } catch (err) {
-        console.warn('[Móvil] Error iniciando PeerJS:', err);
-        scheduleRetry();
+      // If user already tapped Join or is actively singing, send player_join immediately
+      if (isBroadcasting || pendingJoin) {
+        sendJoinPacket();
       }
     }
 
-    initHostConnection();
-
-    btnJoin.addEventListener('click', async () => {
-      myPlayerName = nameInput.value.trim() || 'Cantante';
-
-      if (!isHostOnline && (!dataConn || !dataConn.open)) {
-        alert('El Administrador no ha iniciado esta sala todavía.\n\nAbre la pantalla del juego en el ordenador para conectar.');
-        return;
-      }
-
-      try {
-        await startMicrophone();
-      } catch (err) {
-        alert('Debes permitir el acceso al micrófono en el navegador: ' + err.message);
-        return;
-      }
-
+    function sendJoinPacket() {
+      pendingJoin = false;
       sendData({
         type: 'player_join',
         id: myPlayerId,
@@ -541,12 +444,130 @@
         avatar: selectedAvatar,
         color: selectedColor
       });
+    }
+
+    // 1. Primary Instant Connection: MQTT over WSS (~250ms on Wi-Fi, 4G, 5G)
+    function initMqttConnection() {
+      if (mqtt) mqtt.destroy();
+      mqtt = new MqttWssClient({
+        brokerIndex: initialBrokerIndex,
+        clientId: `hs_mob_${myPlayerId}_${Math.random().toString(36).substring(2, 5)}`,
+        onConnect: () => {
+          mqtt.subscribe(topicToMics);
+          onTransportConnected();
+        },
+        onMessage: (_topic, payloadText) => {
+          try {
+            const msg = JSON.parse(payloadText);
+            handleHostMessage(msg);
+          } catch (e) {}
+        },
+        onClose: () => {
+          if (!dataConn || !dataConn.open) {
+            if (isBroadcasting) {
+              badgeStatus.textContent = 'RECONECTANDO...';
+            }
+          }
+        },
+        onError: () => {}
+      });
+      mqtt.connect();
+    }
+
+    // 2. Secondary Parallel Fallback: PeerJS WebRTC
+    function initPeerFallback() {
+      if (typeof window.Peer === 'undefined') return;
+      try {
+        if (peer) {
+          try { peer.destroy(); } catch (e) {}
+        }
+        peer = new window.Peer({
+          debug: 0,
+          config: { iceServers: ICE_SERVERS }
+        });
+        peer.on('open', () => {
+          dataConn = peer.connect(roomId, { reliable: false });
+          dataConn.on('open', () => {
+            onTransportConnected();
+          });
+          dataConn.on('data', (data) => handleHostMessage(data));
+          dataConn.on('close', () => {});
+        });
+        peer.on('error', () => {});
+      } catch (e) {}
+    }
+
+    function initHostConnection() {
+      setConnectionStatus('connecting', 'Conectando con la sala...');
+      initMqttConnection();
+      initPeerFallback();
+    }
+
+    // Start connecting immediately as soon as the QR page opens
+    initHostConnection();
+
+    async function requestWakeLock() {
+      if ('wakeLock' in navigator) {
+        try {
+          wakeLock = await navigator.wakeLock.request('screen');
+        } catch (e) {}
+      }
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        try { wakeLock.release(); } catch (e) {}
+        wakeLock = null;
+      }
+    }
+
+    // Keep audio & connection alive if user locks screen or switches apps briefly
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState === 'visible' && isBroadcasting) {
+        if (audioCtx && audioCtx.state === 'suspended') {
+          try { await audioCtx.resume(); } catch (e) {}
+        }
+        requestWakeLock();
+        if (mqtt && !mqtt.isConnected) {
+          mqtt.connect();
+        } else {
+          sendJoinPacket();
+        }
+      }
+    });
+
+    btnJoin.addEventListener('click', async () => {
+      myPlayerName = nameInput.value.trim() || 'Cantante';
+      try { localStorage.setItem('hitsing_player_name', myPlayerName); } catch (e) {}
+
+      btnJoin.disabled = true;
+      btnJoin.textContent = 'ACTIVANDO MICRÓFONO...';
+
+      // CRITICAL FOR iOS SAFARI: Trigger AudioContext & getUserMedia directly inside click handler
+      try {
+        await startMicrophone();
+      } catch (err) {
+        btnJoin.disabled = false;
+        btnJoin.textContent = 'ENTRAR A LA SALA';
+        alert('Debes permitir el acceso al micrófono en tu navegador para cantar.');
+        return;
+      }
+
+      requestWakeLock();
+
+      if (isTransportOpen()) {
+        sendJoinPacket();
+      } else {
+        pendingJoin = true;
+        if (!mqtt || !mqtt.isConnected) initMqttConnection();
+      }
 
       document.getElementById('join-card').style.display = 'none';
       document.getElementById('active-card').style.display = 'flex';
       document.getElementById('disp-name').textContent = myPlayerName;
       document.getElementById('disp-name').style.color = selectedColor;
-      document.getElementById('disp-slot').textContent = 'Micrófono Conectado';
+      document.getElementById('disp-slot').textContent = 'Micrófono en Vivo';
+      badgeStatus.textContent = isHostOnline ? 'CONECTADO' : 'CONECTANDO...';
 
       startPitchLoop(myPlayerName);
     });
@@ -556,7 +577,7 @@
       btnMute.classList.toggle('is-muted', isMuted);
       badgeStatus.classList.toggle('muted', isMuted);
       badgeStatus.textContent = isMuted ? 'SILENCIADO' : 'CONECTADO';
-      muteLabel.textContent = isMuted ? '✓ Micrófono Silenciado' : 'Silenciar Micrófono';
+      muteLabel.textContent = isMuted ? 'Micrófono Silenciado' : 'Silenciar Micrófono';
       if (isMuted) {
         vuFill.style.width = '0%';
         dispPitch.textContent = 'Micrófono apagado';
@@ -568,7 +589,7 @@
         try { navigator.vibrate(80); } catch (e) {}
       }
       btnReadyAction.classList.add('confirmed');
-      btnReadyAction.textContent = '✓ ¡LISTO! ESPERANDO AL HOST...';
+      btnReadyAction.textContent = '¡LISTO! ESPERANDO AL HOST...';
       sendData({
         type: 'player_ready',
         id: myPlayerId
@@ -577,16 +598,18 @@
 
     btnLeave.addEventListener('click', () => {
       stopMicrophone();
+      releaseWakeLock();
       sendData({ type: 'player_leave', id: myPlayerId });
-      if (dataConn) dataConn.close();
-      if (peer) peer.destroy();
       document.getElementById('active-card').style.display = 'none';
       document.getElementById('join-card').style.display = 'block';
+      btnJoin.disabled = false;
+      btnJoin.textContent = 'ENTRAR A LA SALA';
     });
 
     const cleanupOnExit = () => {
       try {
         sendData({ type: 'player_leave', id: myPlayerId });
+        if (mqtt) mqtt.destroy();
         if (dataConn) dataConn.close();
       } catch (e) {}
     };
@@ -601,21 +624,48 @@
     }
 
     document.getElementById('btn-reconnect').addEventListener('click', () => {
+      const overlay = document.getElementById('disconnected-overlay');
+      if (overlay) overlay.style.display = 'none';
       initHostConnection();
     });
 
     function handleHostMessage(msg) {
       if (!msg) return;
+
       if (msg.type === 'ping') {
+        isHostOnline = true;
+        if (isBroadcasting && !isMuted) {
+          badgeStatus.textContent = 'CONECTADO';
+        }
+        const disOverlay = document.getElementById('disconnected-overlay');
+        if (disOverlay && disOverlay.style.display === 'flex') {
+          disOverlay.style.display = 'none';
+          if (isBroadcasting) sendJoinPacket();
+        }
         sendData({ type: 'pong', id: myPlayerId, time: msg.time });
       } else if (msg.type === 'host_disconnected') {
+        isHostOnline = false;
         showDisconnectedOverlay();
       } else if (msg.type === 'kicked') {
+        if (msg.targetId && msg.targetId !== myPlayerId) return;
         stopMicrophone();
+        releaseWakeLock();
         alert('Has sido expulsado de la sala por el Administrador.');
         document.getElementById('active-card').style.display = 'none';
         document.getElementById('join-card').style.display = 'block';
+        btnJoin.disabled = false;
+        btnJoin.textContent = 'ENTRAR A LA SALA';
       } else if (msg.type === 'room_state') {
+        isHostOnline = true;
+        setConnectionStatus('ready', 'Sala conectada • Listo para entrar');
+
+        const disOverlay = document.getElementById('disconnected-overlay');
+        if (disOverlay) disOverlay.style.display = 'none';
+
+        if (isBroadcasting && !isMuted) {
+          badgeStatus.textContent = 'CONECTADO';
+        }
+
         const isActive = (document.getElementById('active-card') && document.getElementById('active-card').style.display === 'flex') || isBroadcasting;
         if (isActive) return;
 
@@ -640,6 +690,9 @@
             btnJoin.disabled = true;
             btnJoin.textContent = 'SALA LLENA (MÁXIMO 4)';
           }
+        } else if (btnJoin.textContent === 'SALA LLENA (MÁXIMO 4)') {
+          btnJoin.disabled = false;
+          btnJoin.textContent = 'ENTRAR A LA SALA';
         }
       } else if (msg.type === 'ready_check_start') {
         if (navigator.vibrate) {
@@ -662,19 +715,25 @@
     async function startMicrophone() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       audioCtx = new AudioContextClass();
-      mediaStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-      });
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        });
+      } catch (e) {
+        // Fallback for older mobile browsers that reject strict audio constraints
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
+
       const source = audioCtx.createMediaStreamSource(mediaStream);
       analyser = audioCtx.createAnalyser();
       analyser.fftSize = 2048;
       source.connect(analyser);
       buffer = new Float32Array(analyser.fftSize);
       isBroadcasting = true;
-
-      if (audioCtx.state === 'suspended') {
-        await audioCtx.resume();
-      }
     }
 
     function stopMicrophone() {
@@ -684,7 +743,7 @@
         mediaStream = null;
       }
       if (audioCtx) {
-        audioCtx.close();
+        try { audioCtx.close(); } catch (e) {}
         audioCtx = null;
       }
     }
@@ -695,14 +754,19 @@
       const tick = () => {
         if (!isBroadcasting || !analyser) return;
 
+        const now = Date.now();
+
         if (isMuted) {
-          sendData({
-            type: 'player_pitch',
-            id: myPlayerId,
-            pitch: null,
-            volume: 0,
-            isSinging: false
-          });
+          if (now - lastSentTime > 200) {
+            sendData({
+              type: 'player_pitch',
+              id: myPlayerId,
+              pitch: null,
+              volume: 0,
+              isSinging: false
+            });
+            lastSentTime = now;
+          }
           requestAnimationFrame(tick);
           return;
         }
@@ -732,8 +796,7 @@
           dispPitch.textContent = 'Silencio...';
         }
 
-        const now = Date.now();
-        if (now - lastSentTime > 33) {
+        if (now - lastSentTime > 40) {
           sendData({
             type: 'player_pitch',
             id: myPlayerId,
@@ -750,12 +813,20 @@
       requestAnimationFrame(tick);
     }
 
+    function isTransportOpen() {
+      return (mqtt && mqtt.isConnected) || (dataConn && dataConn.open) || !!broadcastChan;
+    }
+
     function sendData(msg) {
-      if (dataConn && dataConn.open) {
-        dataConn.send(msg);
+      let sentViaMqtt = false;
+      if (mqtt && mqtt.isConnected) {
+        sentViaMqtt = mqtt.publish(topicToHost, msg);
+      }
+      if (!sentViaMqtt && dataConn && dataConn.open) {
+        try { dataConn.send(msg); } catch (e) {}
       }
       if (broadcastChan) {
-        broadcastChan.postMessage(msg);
+        try { broadcastChan.postMessage(msg); } catch (e) {}
       }
     }
 

@@ -1,24 +1,70 @@
 /**
- * WebRTC P2P Room Synchronization Manager (PeerJS).
- * Connects physical smartphones to the host screen over the internet/WiFi with zero servers.
+ * Hybrid Cross-Network Room Synchronization Manager.
+ * Primary: MQTT over WSS (instant ~250ms connection across 4G/5G, Wi-Fi, CGNAT, iOS/Android).
+ * Fallbacks: WebRTC PeerJS (with STUN pool) + BroadcastChannel (same-device testing).
  */
 
+import { MqttWssClient } from './mqttClient.js';
+
+const ICE_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' },
+  { urls: 'stun:stun2.l.google.com:19302' },
+  { urls: 'stun:stun.cloudflare.com:3478' },
+  { urls: 'stun:openrelay.metered.ca:80' },
+  { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+  { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+  { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+];
+
 export class RoomSync {
-  constructor(roomId, onPlayerJoin, onPlayerLeave, onPlayerPitch, onPlayerReady) {
-    this.roomId = roomId || 'karaoke-party-paucg06';
+  constructor(roomId, onPlayerJoin, onPlayerLeave, onPlayerPitch, onPlayerReady, onStatusChange = null) {
+    this.roomId = roomId || 'hs-' + Math.random().toString(36).substring(2, 8);
     this.onPlayerJoin = onPlayerJoin;
     this.onPlayerLeave = onPlayerLeave;
     this.onPlayerPitch = onPlayerPitch;
     this.onPlayerReady = onPlayerReady;
+    this.onStatusChange = onStatusChange;
+
+    this.topicToHost = `hitsing/v1/${this.roomId}/host`;
+    this.topicToMics = `hitsing/v1/${this.roomId}/mics`;
+
+    this.mqtt = null;
+    this.brokerIndex = 0;
+    this.isMqttReady = false;
 
     this.peer = null;
+    this.isPeerReady = false;
     this.broadcastChannel = null;
-    this.connections = new Map(); // connId -> DataConnection
+
+    this.connections = new Map(); // peerId -> DataConnection
+    this.peerToPlayer = new Map(); // peerId -> playerId
+    this.playerToPeer = new Map(); // playerId -> peerId
     this.connectedMics = new Map(); // playerId -> { id, name, avatar, color, pitch, volume, isSinging, lastSeen }
     this.heartbeatTimer = null;
 
     this.init();
     this.startHeartbeat();
+  }
+
+  getBrokerIndex() {
+    return this.brokerIndex;
+  }
+
+  isReady() {
+    return this.isMqttReady || this.isPeerReady;
+  }
+
+  notifyStatus() {
+    if (this.onStatusChange) {
+      this.onStatusChange({
+        ready: this.isReady(),
+        mqttReady: this.isMqttReady,
+        peerReady: this.isPeerReady,
+        brokerIndex: this.brokerIndex,
+        playerCount: this.connectedMics.size
+      });
+    }
   }
 
   startHeartbeat() {
@@ -28,122 +74,117 @@ export class RoomSync {
       // Send ping to all connected clients
       this.broadcastToMics({ type: 'ping', time: now });
 
-      // Check for stale/disconnected clients (no response for > 6 seconds)
+      // Check for stale/disconnected clients (no response for > 20 seconds to tolerate mobile hiccups)
       for (const [playerId, player] of this.connectedMics) {
-        if (now - (player.lastSeen || 0) > 6000) {
+        if (now - (player.lastSeen || 0) > 20000) {
           console.warn('[RoomSync] Timeout jugador inactivo detectado:', player.name, playerId);
-          this.kickPlayer(playerId);
+          this.removePlayer(playerId, false);
         }
       }
-    }, 2000);
+    }, 3000);
   }
 
   init() {
     // 1. BroadcastChannel for same-device local testing
     try {
-      this.broadcastChannel = new BroadcastChannel('karaoke_room_sync');
+      this.broadcastChannel = new BroadcastChannel(`karaoke_room_${this.roomId}`);
       this.broadcastChannel.onmessage = (e) => this.handleMessage(e.data, 'broadcast');
     } catch (e) {
       console.warn('BroadcastChannel fallback:', e);
     }
 
-    // 2. PeerJS WebRTC for physical smartphones
+    // 2. Primary: MQTT over WSS (works on 4G/5G/Wi-Fi across any NAT instantaneously)
+    this.initMqtt();
+
+    // 3. Secondary Fallback: PeerJS WebRTC
     this.initPeerJS();
+  }
+
+  initMqtt() {
+    this.mqtt = new MqttWssClient({
+      brokerIndex: this.brokerIndex,
+      clientId: `hs_host_${this.roomId}_${Math.random().toString(36).substring(2, 6)}`,
+      onConnect: (bIdx) => {
+        this.brokerIndex = bIdx;
+        this.isMqttReady = true;
+        console.log('[RoomSync] Canal instantáneo WSS listo (broker', bIdx, '). Sala:', this.roomId);
+        this.mqtt.subscribe(this.topicToHost);
+        // Announce host is online to any waiting phones
+        this.mqtt.publish(this.topicToMics, this.getRoomState());
+        this.notifyStatus();
+      },
+      onMessage: (_topic, payloadText) => {
+        try {
+          const data = JSON.parse(payloadText);
+          this.handleMessage(data, 'mqtt');
+        } catch (e) {}
+      },
+      onClose: () => {
+        this.isMqttReady = false;
+        this.notifyStatus();
+      },
+      onError: () => {}
+    });
+    this.mqtt.connect();
   }
 
   initPeerJS() {
     if (typeof window.Peer === 'undefined') {
-      console.warn('PeerJS library not loaded, relying on BroadcastChannel');
       return;
     }
 
-    // ICE servers: STUN de Google + STUN y TURN de Open Relay (Metered) para atravesar routers/firewalls y NAT simetricos de WiFi
-    const iceServers = [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'stun:stun2.l.google.com:19302' },
-      { urls: 'stun:openrelay.metered.ca:80' },
-      {
-        urls: 'turn:openrelay.metered.ca:80',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      },
-      {
-        urls: 'turn:openrelay.metered.ca:443',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      },
-      {
-        urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      }
-    ];
-
     try {
       this.peer = new window.Peer(this.roomId, {
-        debug: 1,
-        config: { iceServers }
+        debug: 0,
+        config: { iceServers: ICE_SERVERS }
       });
 
       this.peer.on('open', (id) => {
-        console.log('[RoomSync] Sala WebRTC abierta con éxito. ID:', id);
-        this.roomId = id; // Actualizar con el ID confirmado por el broker
+        this.isPeerReady = true;
+        console.log('[RoomSync] Canal WebRTC respaldo listo. ID:', id);
+        this.notifyStatus();
       });
 
       this.peer.on('connection', (conn) => {
-        console.log('[RoomSync] Nuevo móvil conectando:', conn.peer);
         this.connections.set(conn.peer, conn);
 
         conn.on('open', () => {
-          // Immediately send current room state with taken colors and avatars
           conn.send(this.getRoomState());
         });
 
         conn.on('data', (data) => {
+          if (data && data.id) {
+            this.peerToPlayer.set(conn.peer, data.id);
+            this.playerToPeer.set(data.id, conn.peer);
+          }
           this.handleMessage(data, conn.peer);
         });
 
         conn.on('close', () => {
-          console.log('[RoomSync] Móvil desconectado:', conn.peer);
           this.connections.delete(conn.peer);
-          this.connectedMics.delete(conn.peer);
-          this.broadcastToMics(this.getRoomState());
-          if (this.onPlayerLeave) this.onPlayerLeave(conn.peer);
+          const pid = this.peerToPlayer.get(conn.peer);
+          this.peerToPlayer.delete(conn.peer);
+          if (pid) {
+            this.playerToPeer.delete(pid);
+            // Only remove if player isn't actively sending via MQTT
+            const p = this.connectedMics.get(pid);
+            if (p && p.transport === 'peer') {
+              this.removePlayer(pid, false);
+            }
+          }
         });
 
-        conn.on('error', (err) => {
-          console.warn('[RoomSync] Error de conexión:', err);
-        });
+        conn.on('error', () => {});
       });
 
       this.peer.on('error', (err) => {
-        console.warn('[RoomSync] Peer error:', err.type, err);
-        if (err.type === 'unavailable-id') {
-          // El ID de sala está ocupado (otra instancia del juego activa).
-          // Generar un ID nuevo y reintentar automáticamente.
-          console.log('[RoomSync] ID en uso, generando nuevo ID y reintentando...');
-          try { this.peer.destroy(); } catch (e) {}
-          this.roomId = 'karaoke-' + Math.random().toString(36).substring(2, 9);
-          // Actualizar sessionStorage con el nuevo ID
-          try { sessionStorage.setItem('karaoke_room_id', this.roomId); } catch (e) {}
-          setTimeout(() => this.initPeerJS(), 800);
-        } else if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') {
-          // Error de red: reconectar después de un breve delay
-          console.log('[RoomSync] Error de red, reconectando en 3s...');
-          try { this.peer.destroy(); } catch (e) {}
-          setTimeout(() => this.initPeerJS(), 3000);
-        }
-      });
-
-      this.peer.on('disconnected', () => {
-        console.warn('[RoomSync] Desconectado del servidor de señalización. Reconectando...');
-        if (this.peer && !this.peer.destroyed) {
-          try { this.peer.reconnect(); } catch (e) {}
+        // Non-fatal because MQTT WSS is primary
+        if (err && err.type === 'unavailable-id') {
+          console.log('[RoomSync] PeerJS ID temporalmente ocupado tras recarga; operando vía WSS.');
         }
       });
     } catch (err) {
-      console.error('[RoomSync] Error iniciando PeerJS:', err);
+      console.warn('[RoomSync] PeerJS fallback no disponible:', err);
     }
   }
 
@@ -151,26 +192,34 @@ export class RoomSync {
     if (!data || !data.type) return;
 
     const playerId = data.id || sourceId;
+    const transport = sourceId === 'mqtt' ? 'mqtt' : (sourceId === 'broadcast' ? 'broadcast' : 'peer');
+
+    if (data.type === 'hello' || data.type === 'request_state') {
+      // Phone just opened the page: immediately reply with room_state so it knows host is online
+      this.broadcastToMics(this.getRoomState());
+      return;
+    }
 
     if (data.type === 'player_join') {
+      const existing = this.connectedMics.get(playerId);
       const player = {
         id: playerId,
         name: data.name || 'Cantante',
         avatar: data.avatar || 'avatar-1',
         color: data.color || '#2563EB',
-        pitch: null,
-        volume: 0,
-        isSinging: false,
+        pitch: existing ? existing.pitch : null,
+        volume: existing ? existing.volume : 0,
+        isSinging: existing ? existing.isSinging : false,
+        transport,
         lastSeen: Date.now()
       };
       this.connectedMics.set(playerId, player);
-      console.log('[RoomSync] Jugador unido:', player.name, playerId);
+      console.log('[RoomSync] Jugador conectado:', player.name, playerId, `(${transport})`);
       this.broadcastToMics(this.getRoomState());
+      this.notifyStatus();
       if (this.onPlayerJoin) this.onPlayerJoin(player);
     } else if (data.type === 'player_leave') {
-      this.connectedMics.delete(playerId);
-      this.broadcastToMics(this.getRoomState());
-      if (this.onPlayerLeave) this.onPlayerLeave(playerId);
+      this.removePlayer(playerId, false);
     } else if (data.type === 'player_pitch') {
       const player = this.connectedMics.get(playerId);
       if (player) {
@@ -188,29 +237,64 @@ export class RoomSync {
         player.lastSeen = Date.now();
       }
     } else if (data.type === 'player_ready') {
-      console.log('[RoomSync] Jugador listo:', playerId);
+      const player = this.connectedMics.get(playerId);
+      if (player) player.lastSeen = Date.now();
       if (this.onPlayerReady) {
         this.onPlayerReady(playerId);
       }
     }
   }
 
+  removePlayer(playerId, sendKick = false) {
+    if (sendKick) {
+      this.broadcastToMics({
+        type: 'kicked',
+        targetId: playerId,
+        reason: 'Expulsado por el Administrador'
+      });
+    }
+
+    const peerId = this.playerToPeer.get(playerId);
+    if (peerId) {
+      const conn = this.connections.get(peerId);
+      if (conn) {
+        setTimeout(() => {
+          try { conn.close(); } catch (e) {}
+        }, 100);
+      }
+      this.connections.delete(peerId);
+      this.peerToPlayer.delete(peerId);
+      this.playerToPeer.delete(playerId);
+    }
+
+    const existed = this.connectedMics.delete(playerId);
+    if (existed) {
+      this.broadcastToMics(this.getRoomState());
+      this.notifyStatus();
+      if (this.onPlayerLeave) this.onPlayerLeave(playerId);
+    }
+  }
+
   broadcastToMics(msg) {
+    // 1. Primary: MQTT WSS
+    if (this.mqtt && this.mqtt.isConnected) {
+      this.mqtt.publish(this.topicToMics, msg);
+    }
+
+    // 2. Fallback: PeerJS
     for (const [peerId, conn] of this.connections) {
       if (conn && conn.open) {
         try {
           conn.send(msg);
-        } catch (e) {
-          console.warn('[RoomSync] Error enviando a peer', peerId, e);
-        }
+        } catch (e) {}
       }
     }
+
+    // 3. Same-device BroadcastChannel
     if (this.broadcastChannel) {
       try {
         this.broadcastChannel.postMessage(msg);
-      } catch (e) {
-        console.warn('[RoomSync] Error enviando a broadcastChannel', e);
-      }
+      } catch (e) {}
     }
   }
 
@@ -225,24 +309,21 @@ export class RoomSync {
   }
 
   kickPlayer(playerId) {
-    const conn = this.connections.get(playerId);
-    if (conn && conn.open) {
-      try {
-        conn.send({ type: 'kicked', reason: 'Expulsado por el Administrador' });
-        setTimeout(() => {
-          try { conn.close(); } catch(e) {}
-        }, 100);
-      } catch (e) {
-        console.warn('[RoomSync] Error al expulsar jugador:', playerId, e);
-      }
-    }
-    this.connections.delete(playerId);
-    this.connectedMics.delete(playerId);
-    this.broadcastToMics(this.getRoomState());
-    if (this.onPlayerLeave) this.onPlayerLeave(playerId);
+    this.removePlayer(playerId, true);
   }
 
   getConnectedPlayers() {
     return Array.from(this.connectedMics.values());
+  }
+
+  destroy() {
+    if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+    if (this.mqtt) this.mqtt.destroy();
+    if (this.peer) {
+      try { this.peer.destroy(); } catch (e) {}
+    }
+    if (this.broadcastChannel) {
+      try { this.broadcastChannel.close(); } catch (e) {}
+    }
   }
 }

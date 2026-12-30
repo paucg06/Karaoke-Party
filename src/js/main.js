@@ -80,22 +80,24 @@ class App {
     this.renderer = new GameRenderer(this.gameCanvas);
     this.engine = null;
 
-    // Dynamic Unique Room (Supports infinite simultaneous independent rooms without collisions)
+    // Dynamic Unique Room (Short ID for fast-scanning QR codes)
     const urlParams = new URLSearchParams(window.location.search);
     let roomId = urlParams.get('room') || sessionStorage.getItem('karaoke_room_id');
     if (!roomId) {
-      roomId = 'karaoke-' + Math.random().toString(36).substring(2, 9);
+      roomId = 'hs-' + Math.random().toString(36).substring(2, 8);
       sessionStorage.setItem('karaoke_room_id', roomId);
     }
     this.roomId = roomId;
+    this.lastQrBrokerIndex = -1;
 
-    // WebRTC Room Sync
+    // Cross-Network Hybrid Room Sync (MQTT WSS + WebRTC Fallback)
     this.roomSync = new RoomSync(
       this.roomId,
       (mic) => this.onMobileJoined(mic),
       (id) => this.onMobileLeft(id),
       (id, pitch, vol, isSinging) => this.onMobilePitch(id, pitch, vol, isSinging),
-      (id) => this.onMobileReady(id)
+      (id) => this.onMobileReady(id),
+      (status) => this.onRoomStatusChange(status)
     );
 
     this.localPlayerEnabled = false;
@@ -252,9 +254,17 @@ class App {
   setupRoomQR() {
     const linkEl = document.getElementById('connect-direct-link');
     const qrCanvas = document.getElementById('connect-qr-canvas');
+    const brokerIdx = this.roomSync ? this.roomSync.getBrokerIndex() : 0;
 
-    const baseUrl = window.location.href.split('?')[0].replace(/index\.html$/, '');
-    const mobileUrl = `${baseUrl}mic.html?room=${this.roomId}`;
+    // Always resolve mic.html safely even if current URL lacks trailing slash
+    const cleanHref = window.location.href.split('?')[0].split('#')[0];
+    const baseHref = (cleanHref.endsWith('/') || cleanHref.endsWith('.html')) ? cleanHref : `${cleanHref}/`;
+    const mobileUrlObj = new URL('mic.html', baseHref);
+    mobileUrlObj.searchParams.set('room', this.roomId);
+    mobileUrlObj.searchParams.set('b', String(brokerIdx));
+    const mobileUrl = mobileUrlObj.toString();
+
+    this.lastQrBrokerIndex = brokerIdx;
 
     if (linkEl) {
       linkEl.href = mobileUrl;
@@ -262,8 +272,9 @@ class App {
 
     if (qrCanvas && window.QRCode) {
       window.QRCode.toCanvas(qrCanvas, mobileUrl, {
-        width: 190,
-        margin: 1,
+        width: 210,
+        margin: 2,
+        errorCorrectionLevel: 'M',
         color: {
           dark: '#000000',
           light: '#FFFFFF'
@@ -271,6 +282,50 @@ class App {
       }, (err) => {
         if (err) console.warn('[QR] Error generating canvas:', err);
       });
+    }
+
+    this.updateConnectModalLiveState();
+  }
+
+  onRoomStatusChange(status) {
+    if (status && status.brokerIndex !== this.lastQrBrokerIndex) {
+      this.setupRoomQR();
+    } else {
+      this.updateConnectModalLiveState();
+    }
+  }
+
+  updateConnectModalLiveState() {
+    const statusEl = document.getElementById('connect-room-status');
+    const playersEl = document.getElementById('connect-live-players');
+    const players = this.roomSync ? this.roomSync.getConnectedPlayers() : [];
+    const ready = this.roomSync ? this.roomSync.isReady() : false;
+
+    if (statusEl) {
+      if (ready) {
+        statusEl.textContent = players.length > 0
+          ? `SALA LISTA • ${players.length} CONECTADO${players.length === 1 ? '' : 'S'}`
+          : 'SALA LISTA PARA ESCANEAR';
+        statusEl.style.backgroundColor = '#064E3B';
+        statusEl.style.color = '#10B981';
+      } else {
+        statusEl.textContent = 'CONECTANDO SALA...';
+        statusEl.style.backgroundColor = '#1E293B';
+        statusEl.style.color = '#94A3B8';
+      }
+    }
+
+    if (playersEl) {
+      if (players.length === 0) {
+        playersEl.innerHTML = '';
+      } else {
+        playersEl.innerHTML = players.map(p => `
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background-color: #1E293B; border: 1px solid ${p.color || '#911BFF'}; color: #F8FAFC; font-size: 12px; font-weight: 700;">
+            <span style="width: 8px; height: 8px; border-radius: 50%; background-color: ${p.color || '#911BFF'};"></span>
+            ${p.name}
+          </span>
+        `).join('');
+      }
     }
   }
 
@@ -309,12 +364,14 @@ class App {
   onMobileJoined(mic) {
     console.log('[App] Jugador conectado:', mic);
     this.renderPlayersLobby();
+    this.updateConnectModalLiveState();
     if (this.libraryUI) this.libraryUI.updateConnectedPlayersDisplay();
     this.broadcastRoomState();
   }
 
   onMobileLeft(id) {
     this.renderPlayersLobby();
+    this.updateConnectModalLiveState();
     if (this.libraryUI) this.libraryUI.updateConnectedPlayersDisplay();
     this.broadcastRoomState();
   }

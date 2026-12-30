@@ -116,18 +116,26 @@
         <button id="btn-close-connect" class="btn-close">&times;</button>
       </header>
       <div class="profiles-content" style="text-align: center;">
-        <p style="font-size: 13px; color: #94A3B8; margin-bottom: 18px;">
-          Escanea este código QR con la cámara de tu móvil para entrar a la sala:
+        <p style="font-size: 13px; color: #94A3B8; margin-bottom: 14px;">
+          Escanea este código QR con la cámara de tu móvil (funciona en Wi-Fi o 4G/5G):
         </p>
 
-        <!-- Dynamic QR Code Canvas -->
-        <div style="background-color: #FFFFFF; padding: 12px; border-radius: 10px; display: inline-block; margin-bottom: 18px;">
-          <canvas id="connect-qr-canvas" style="display: block; width: 190px; height: 190px;"></canvas>
+        <div id="connect-room-status" style="display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; background-color: #1E293B; color: #94A3B8; margin-bottom: 14px;">
+          PREPARANDO SALA...
         </div>
 
-        <p style="font-size: 14px; margin-bottom: 20px;">
-          <a id="connect-direct-link" href="#" target="_blank" style="color: #38BDF8; font-weight: 700; text-decoration: none;">
-            Enlace directo
+        <br />
+
+        <!-- Dynamic QR Code Canvas -->
+        <div style="background-color: #FFFFFF; padding: 14px; border-radius: 10px; display: inline-block; margin-bottom: 14px;">
+          <canvas id="connect-qr-canvas" style="display: block; width: 210px; height: 210px;"></canvas>
+        </div>
+
+        <div id="connect-live-players" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 28px; margin-bottom: 12px;"></div>
+
+        <p style="font-size: 13px; margin-bottom: 16px;">
+          <a id="connect-direct-link" href="#" target="_blank" style="color: #C084FC; font-weight: 700; text-decoration: none;">
+            Abrir enlace directo
           </a>
         </p>
       </div>
