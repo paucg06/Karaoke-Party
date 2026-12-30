@@ -66,8 +66,9 @@ export class LibraryUI {
         <!-- Top Minimalist Bar -->
         <header class="lips-header">
           <div class="lips-brand">
-            <button id="btn-back-home" class="btn-action-minimal" title="Volver al inicio">
-              <img src="src/assets/images/svg/arrow-left.svg" alt="Atrás" />
+            <button id="btn-back-home" class="party-btn btn-dark" title="Volver al inicio">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+              <span>Inicio</span>
             </button>
             <span id="library-songs-counter" class="library-songs-counter" title="Total de canciones en biblioteca">0 canciones</span>
           </div>
@@ -75,8 +76,8 @@ export class LibraryUI {
           <!-- Real Connected Players Strip -->
           <div class="library-players-strip">
             <div id="library-players-badges" class="players-badges-row" style="display: none;"></div>
-            <button id="btn-library-connect" class="btn-action-minimal" title="Conectar móvil con QR">
-              <img src="src/assets/images/svg/mic.svg" alt="Conectar" />
+            <button id="btn-library-connect" class="party-btn btn-sky" title="Conectar móvil con QR">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
               <span>Conectar</span>
             </button>
           </div>
@@ -145,17 +146,8 @@ export class LibraryUI {
               </div>
             </div>
 
-            <!-- Compact Stepper Controls -->
+            <!-- Compact Stepper Controls (Solo Duración y Tolerancia) -->
             <div class="panel-steppers-container">
-              <div class="panel-stepper-row">
-                <span class="stepper-label">Modo</span>
-                <div class="stepper-control">
-                  <button id="stepper-mode-prev" class="stepper-btn" type="button" aria-label="Anterior">&lsaquo;</button>
-                  <span id="stepper-mode-val" class="stepper-val">Duelo</span>
-                  <button id="stepper-mode-next" class="stepper-btn" type="button" aria-label="Siguiente">&rsaquo;</button>
-                </div>
-              </div>
-
               <div class="panel-stepper-row">
                 <span class="stepper-label">Duración</span>
                 <div class="stepper-control">
@@ -177,8 +169,8 @@ export class LibraryUI {
 
             <div class="panel-actions">
               <button id="btn-panel-play" class="btn-panel-play">
-                <img src="src/assets/images/svg/play.svg" alt="Jugar" />
-                <span>JUGAR</span>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                <span>Cantar</span>
               </button>
             </div>
           </aside>

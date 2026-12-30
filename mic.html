@@ -173,7 +173,7 @@
             <form id="join-form" style="display: flex; flex-direction: column; gap: 14px; margin-top: 14px;">
               <!-- Selfie Preview + Botón Hacer Selfie -->
               <div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
-                <div id="selfie-preview" style="width: 108px; height: 108px; border-radius: 50%; border: 5px solid #ef4444; background: rgba(239, 68, 68, 0.2); overflow: hidden; display: flex; align-items: center; justify-content: center; font-family: 'Fredoka', sans-serif; font-size: 30px; font-weight: 700; color: #0f172a;">
+                <div id="selfie-preview" style="width: 108px; height: 108px; border-radius: 50%; border: 5px solid #ef4444; background: #fee2e2; overflow: hidden; display: flex; align-items: center; justify-content: center; font-family: 'Fredoka', sans-serif; font-size: 30px; font-weight: 700; color: #0f172a;">
                   TU
                 </div>
                 <button type="button" id="btn-open-camera" class="party-btn btn-primary" style="padding: 9px 16px; font-size: 14px;">
@@ -312,11 +312,16 @@
     mountPartyLinesBackdrop(document.getElementById('mic-backdrop-canvas'));
 
     const DEFAULT_PARTY_COLORS = [
-      { id: 'red', name: 'Rojo', hex: '#ef4444' },
-      { id: 'blue', name: 'Azul', hex: '#0ea5e9' },
-      { id: 'green', name: 'Verde', hex: '#22c55e' },
-      { id: 'yellow', name: 'Amarillo', hex: '#f59e0b' }
+      { id: 'red', name: 'Rojo', hex: '#ef4444', tint: '#fee2e2' },
+      { id: 'blue', name: 'Azul', hex: '#0ea5e9', tint: '#e0f2fe' },
+      { id: 'green', name: 'Verde', hex: '#22c55e', tint: '#dcfce7' },
+      { id: 'yellow', name: 'Amarillo', hex: '#f59e0b', tint: '#fef3c7' }
     ];
+
+    function getPastelTint(hex) {
+      const found = DEFAULT_PARTY_COLORS.find(c => c.hex.toLowerCase() === (hex || '').toLowerCase());
+      return found ? found.tint : '#e0f2fe';
+    }
 
     function defaultSmileySvg(color) {
       return `
@@ -416,7 +421,7 @@
 
     function updateSelfiePreview() {
       selfiePreview.style.borderColor = selectedColor;
-      selfiePreview.style.background = '#f8fafc';
+      selfiePreview.style.background = getPastelTint(selectedColor);
       if (camRing) camRing.style.borderColor = selectedColor;
 
       const btnCam = document.getElementById('btn-open-camera');
@@ -721,7 +726,7 @@
 
       const activeAvatar = document.getElementById('active-avatar');
       activeAvatar.style.borderColor = selectedColor;
-      activeAvatar.style.background = '#f8fafc';
+      activeAvatar.style.background = getPastelTint(selectedColor);
       if (selfieDataUrl) {
         activeAvatar.innerHTML = `<img src="${selfieDataUrl}" alt="${myPlayerName}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />`;
       } else {
