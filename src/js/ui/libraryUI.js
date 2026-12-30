@@ -693,10 +693,11 @@ export class LibraryUI {
     const searchInput = document.getElementById('search-input');
     const term = (searchInput?.value || '').trim();
 
+    const label = total === 1 ? 'canción' : 'canciones';
     if (term && filtered !== total) {
-      el.textContent = `${filtered} de ${total} canción${total === 1 ? '' : 'es'}`;
+      el.textContent = `${filtered} de ${total} ${label}`;
     } else {
-      el.textContent = `${total} canción${total === 1 ? '' : 'es'}`;
+      el.textContent = `${total} ${label}`;
     }
   }
 
