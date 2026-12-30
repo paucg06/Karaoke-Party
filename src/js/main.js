@@ -394,12 +394,13 @@ class App {
         const p = players[i];
         if (p) {
           const isPhoto = p.avatar && (p.avatar.startsWith('data:') || p.avatar.startsWith('http'));
-          const initials = (p.name || 'TU').trim().slice(0, 2).toUpperCase();
           const color = p.color || '#9333ea';
-          const ringContent = isPhoto ? `<img src="${p.avatar}" alt="${p.name}" />` : initials;
+          const ringContent = isPhoto
+            ? `<img src="${p.avatar}" alt="${p.name}" />`
+            : this.defaultSmileySvg(color);
           stageHtml += `
             <div class="stage-singer-slot" id="stage-slot-${p.id}">
-              <div class="stage-avatar-ring" style="border-color: ${color}; background: ${color};">
+              <div class="stage-avatar-ring" style="border-color: ${color}; background: #fff8ec;">
                 ${ringContent}
               </div>
               <span class="stage-singer-name">${p.name}</span>
@@ -434,15 +435,14 @@ class App {
 
     this.lobbyPlayersList.innerHTML = players.map(p => {
       const isPhoto = p.avatar && (p.avatar.startsWith('data:') || p.avatar.startsWith('http'));
-      const initials = (p.name || 'TU').trim().slice(0, 2).toUpperCase();
+      const color = p.color || '#0ea5e9';
       const avatarContent = isPhoto
         ? `<img src="${p.avatar}" alt="${p.name}" />`
-        : initials;
-      const color = p.color || '#0ea5e9';
+        : this.defaultSmileySvg(color);
       return `
         <div class="party-player-row" style="border-color: ${color};">
           <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-            <div class="party-avatar-circle" style="border: 3px solid ${color}; background: ${color};">
+            <div class="party-avatar-circle" style="border: 3px solid ${color}; background: #fff8ec;">
               ${avatarContent}
             </div>
             <span class="font-display" style="font-size: 17px; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
@@ -467,14 +467,27 @@ class App {
     });
   }
 
+  defaultSmileySvg(color = '#0ea5e9') {
+    return `
+      <svg viewBox="0 0 120 120" style="width: 100%; height: 100%; display: block;">
+        <circle cx="34" cy="68" r="10" fill="${color}" opacity="0.28" />
+        <circle cx="86" cy="68" r="10" fill="${color}" opacity="0.28" />
+        <circle cx="44" cy="52" r="7" fill="#1e293b" />
+        <circle cx="76" cy="52" r="7" fill="#1e293b" />
+        <circle cx="46" cy="49" r="2.5" fill="#ffffff" />
+        <circle cx="78" cy="49" r="2.5" fill="#ffffff" />
+        <path d="M 45 72 Q 60 85 75 72" fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round" />
+      </svg>
+    `;
+  }
+
   renderAvatarHtml(avatar, name, color, size = 40) {
     const isPhoto = avatar && (avatar.startsWith('data:') || avatar.startsWith('http'));
-    const initials = (name || 'TU').trim().slice(0, 2).toUpperCase();
     const bg = color || '#0ea5e9';
     if (isPhoto) {
       return `<img src="${avatar}" alt="" style="width: ${size}px; height: ${size}px; border-radius: 50%; object-fit: cover; border: 2px solid ${bg}; flex-shrink: 0;" />`;
     }
-    return `<div style="width: ${size}px; height: ${size}px; border-radius: 50%; background: ${bg}; border: 2px solid ${bg}; color: #fff; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: ${Math.round(size * 0.38)}px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">${initials}</div>`;
+    return `<div style="width: ${size}px; height: ${size}px; border-radius: 50%; background: #fff8ec; border: 2px solid ${bg}; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">${this.defaultSmileySvg(bg)}</div>`;
   }
 
   updateConnectModalLiveState() {

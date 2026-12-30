@@ -61,16 +61,16 @@
     }
 
     .color-swatch {
-      width: 40px;
-      height: 40px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
       border: 3px solid #ffffff;
-      box-shadow: 0 4px 0 rgba(15, 23, 42, 0.2);
+      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.22);
       cursor: pointer;
       color: #ffffff;
       font-family: 'Fredoka', sans-serif;
       font-weight: 700;
-      font-size: 15px;
+      font-size: 17px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -212,12 +212,12 @@
                 </div>
               </div>
 
-              <!-- Selector de Colores Sólidos Únicos (SIN trajes) -->
+              <!-- Selector de 4 Colores Cartoon -->
               <div>
-                <label style="display: block; font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 8px;">
-                  ELIGE TU COLOR (ÚNICO POR JUGADOR)
+                <label style="display: block; font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 10px; text-align: center;">
+                  ELIGE TU COLOR
                 </label>
-                <div id="color-grid" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; justify-items: center;"></div>
+                <div id="color-grid" style="display: flex; align-items: center; justify-content: center; gap: 18px;"></div>
               </div>
 
               <div id="join-error" style="display: none; background: #fee2e2; color: #b91c1c; padding: 10px; border-radius: 12px; font-weight: 800; font-size: 13px; text-align: center;"></div>
@@ -314,15 +314,23 @@
     const DEFAULT_PARTY_COLORS = [
       { id: 'red', name: 'Rojo', hex: '#ef4444' },
       { id: 'blue', name: 'Azul', hex: '#0ea5e9' },
-      { id: 'green', name: 'Verde', hex: '#10b981' },
-      { id: 'yellow', name: 'Amarillo', hex: '#f59e0b' },
-      { id: 'violet', name: 'Violeta', hex: '#9b5de5' },
-      { id: 'orange', name: 'Naranja', hex: '#fb5607' },
-      { id: 'pink', name: 'Rosa', hex: '#f15bb5' },
-      { id: 'lime', name: 'Lima', hex: '#70e000' },
-      { id: 'cyan', name: 'Turquesa', hex: '#06b6d4' },
-      { id: 'coral', name: 'Coral', hex: '#ff4d6d' }
+      { id: 'green', name: 'Verde', hex: '#22c55e' },
+      { id: 'yellow', name: 'Amarillo', hex: '#f59e0b' }
     ];
+
+    function defaultSmileySvg(color) {
+      return `
+        <svg viewBox="0 0 120 120" style="width: 100%; height: 100%; display: block;">
+          <circle cx="34" cy="68" r="10" fill="${color}" opacity="0.28" />
+          <circle cx="86" cy="68" r="10" fill="${color}" opacity="0.28" />
+          <circle cx="44" cy="52" r="7" fill="#1e293b" />
+          <circle cx="76" cy="52" r="7" fill="#1e293b" />
+          <circle cx="46" cy="49" r="2.5" fill="#ffffff" />
+          <circle cx="78" cy="49" r="2.5" fill="#ffffff" />
+          <path d="M 45 72 Q 60 85 75 72" fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round" />
+        </svg>
+      `;
+    }
 
     const ICE_SERVERS = [
       { urls: 'stun:stun.l.google.com:19302' },
@@ -408,14 +416,20 @@
 
     function updateSelfiePreview() {
       selfiePreview.style.borderColor = selectedColor;
-      selfiePreview.style.background = `${selectedColor}33`;
+      selfiePreview.style.background = '#fff8ec';
       if (camRing) camRing.style.borderColor = selectedColor;
 
+      const btnCam = document.getElementById('btn-open-camera');
       if (selfieDataUrl) {
         selfiePreview.innerHTML = `<img src="${selfieDataUrl}" alt="Selfie" style="width: 100%; height: 100%; object-fit: cover; display: block;" />`;
+        if (btnCam) {
+          btnCam.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Repetir Selfie`;
+        }
       } else {
-        const initials = (nameInput.value.trim() || 'TU').slice(0, 2).toUpperCase();
-        selfiePreview.textContent = initials;
+        selfiePreview.innerHTML = defaultSmileySvg(selectedColor);
+        if (btnCam) {
+          btnCam.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Hacer Selfie`;
+        }
       }
     }
 
@@ -707,11 +721,11 @@
 
       const activeAvatar = document.getElementById('active-avatar');
       activeAvatar.style.borderColor = selectedColor;
-      activeAvatar.style.background = selectedColor;
+      activeAvatar.style.background = '#fff8ec';
       if (selfieDataUrl) {
         activeAvatar.innerHTML = `<img src="${selfieDataUrl}" alt="${myPlayerName}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />`;
       } else {
-        activeAvatar.textContent = myPlayerName.slice(0, 2).toUpperCase();
+        activeAvatar.innerHTML = defaultSmileySvg(selectedColor);
       }
 
       badgeStatus.textContent = isHostOnline ? 'CONECTADO' : 'CONECTANDO...';
