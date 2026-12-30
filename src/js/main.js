@@ -310,6 +310,11 @@ class App {
 
     this.lastQrBrokerIndex = brokerIdx;
 
+    const joinUrlEl = document.getElementById('lobby-join-url');
+    if (joinUrlEl) {
+      joinUrlEl.textContent = mobileUrl.replace(/^https?:\/\//, '');
+    }
+
     if (qrCanvas && window.QRCode) {
       window.QRCode.toCanvas(qrCanvas, mobileUrl, {
         width: 220,
@@ -400,7 +405,7 @@ class App {
             : this.defaultSmileySvg(color);
           stageHtml += `
             <div class="stage-singer-slot" id="stage-slot-${p.id}">
-              <div class="stage-avatar-ring" style="border-color: ${color}; background: #fff8ec;">
+              <div class="stage-avatar-ring" style="border-color: ${color}; background: #f8fafc;">
                 ${ringContent}
               </div>
               <span class="stage-singer-name">${p.name}</span>
@@ -442,7 +447,7 @@ class App {
       return `
         <div class="party-player-row" style="border-color: ${color};">
           <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-            <div class="party-avatar-circle" style="border: 3px solid ${color}; background: #fff8ec;">
+            <div class="party-avatar-circle" style="border: 3px solid ${color}; background: #f8fafc;">
               ${avatarContent}
             </div>
             <span class="font-display" style="font-size: 17px; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
@@ -487,7 +492,7 @@ class App {
     if (isPhoto) {
       return `<img src="${avatar}" alt="" style="width: ${size}px; height: ${size}px; border-radius: 50%; object-fit: cover; border: 2px solid ${bg}; flex-shrink: 0;" />`;
     }
-    return `<div style="width: ${size}px; height: ${size}px; border-radius: 50%; background: #fff8ec; border: 2px solid ${bg}; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">${this.defaultSmileySvg(bg)}</div>`;
+    return `<div style="width: ${size}px; height: ${size}px; border-radius: 50%; background: #f8fafc; border: 2px solid ${bg}; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">${this.defaultSmileySvg(bg)}</div>`;
   }
 
   updateConnectModalLiveState() {

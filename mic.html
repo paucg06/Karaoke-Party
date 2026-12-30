@@ -416,7 +416,7 @@
 
     function updateSelfiePreview() {
       selfiePreview.style.borderColor = selectedColor;
-      selfiePreview.style.background = '#fff8ec';
+      selfiePreview.style.background = '#f8fafc';
       if (camRing) camRing.style.borderColor = selectedColor;
 
       const btnCam = document.getElementById('btn-open-camera');
@@ -721,7 +721,7 @@
 
       const activeAvatar = document.getElementById('active-avatar');
       activeAvatar.style.borderColor = selectedColor;
-      activeAvatar.style.background = '#fff8ec';
+      activeAvatar.style.background = '#f8fafc';
       if (selfieDataUrl) {
         activeAvatar.innerHTML = `<img src="${selfieDataUrl}" alt="${myPlayerName}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />`;
       } else {
