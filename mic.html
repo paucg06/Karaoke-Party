@@ -803,23 +803,23 @@
 
     btnLeave.addEventListener('click', () => {
       stopMicrophone();
+      stopKeepAliveHeartbeat();
       releaseWakeLock();
       sendData({ type: 'player_leave', id: myPlayerId });
       document.getElementById('active-card').style.display = 'none';
       document.getElementById('join-card').style.display = 'block';
       btnJoin.disabled = false;
-      btnJoin.textContent = 'Entrar a la Partida';
+      btnJoin.textContent = 'Entrar a la Sala';
     });
 
-    const cleanupOnExit = () => {
+    // Only disconnect on explicit tab close (beforeunload), NOT on mobile screen-lock/app-switch (pagehide)
+    window.addEventListener('beforeunload', () => {
       try {
         sendData({ type: 'player_leave', id: myPlayerId });
         if (mqtt) mqtt.destroy();
         if (dataConn) dataConn.close();
       } catch (e) {}
-    };
-    window.addEventListener('beforeunload', cleanupOnExit);
-    window.addEventListener('pagehide', cleanupOnExit);
+    });
 
     document.getElementById('btn-reconnect').addEventListener('click', () => {
       document.getElementById('disconnected-overlay').style.display = 'none';
