@@ -469,9 +469,16 @@
 }
 
 #view-library .lips-header {
-  background-color: rgba(15, 23, 42, 0.92);
-  border-bottom: 3px solid rgba(255, 255, 255, 0.14);
-  padding: 14px 28px;
+  background-color: transparent !important;
+  border-bottom: none !important;
+  padding: 20px 32px 10px 32px;
+}
+
+#view-library .lips-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 #view-library #btn-back-home {

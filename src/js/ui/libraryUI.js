@@ -70,16 +70,12 @@ export class LibraryUI {
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
               <span>Inicio</span>
             </button>
-            <span id="library-songs-counter" class="library-songs-counter" title="Total de canciones en biblioteca">0 canciones</span>
-          </div>
-
-          <!-- Real Connected Players Strip -->
-          <div class="library-players-strip">
-            <div id="library-players-badges" class="players-badges-row" style="display: none;"></div>
             <button id="btn-library-connect" class="party-btn btn-sky" title="Conectar móvil con QR">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
               <span>Conectar</span>
             </button>
+            <span id="library-songs-counter" class="library-songs-counter" title="Total de canciones en biblioteca">0 canciones</span>
+            <div id="library-players-badges" class="players-badges-row" style="display: none;"></div>
           </div>
 
           <!-- Right Actions -->
@@ -456,18 +452,16 @@ export class LibraryUI {
       grid.innerHTML = `
         <div class="empty-library-hero">
           <div class="empty-icon-circle">
-            <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
               <line x1="12" y1="11" x2="12" y2="17"></line>
               <line x1="9" y1="14" x2="15" y2="14"></line>
             </svg>
           </div>
-          <h2 class="empty-hero-title">ARRASTRA TUS CANCIONES AQUÍ</h2>
-          <p class="empty-hero-desc">Arrastra una o varias carpetas completas desde tu explorador de archivos directamente a esta pantalla.</p>
+          <h2 class="empty-hero-title">Arrastra tus canciones aquí</h2>
           <button id="btn-empty-import" class="empty-link-btn" type="button">
-            Seleccionar carpetas
+            o selecciona tus carpetas
           </button>
-          <span class="empty-hero-req">Cada canción debe incluir su archivo .txt, carátula y vídeo .mp4</span>
         </div>
       `;
 
