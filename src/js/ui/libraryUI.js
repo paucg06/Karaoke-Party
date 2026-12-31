@@ -146,18 +146,18 @@ export class LibraryUI {
               <div class="panel-stepper-row">
                 <span class="stepper-label">Duración</span>
                 <div class="stepper-control">
-                  <button id="stepper-dur-prev" class="stepper-btn" type="button" aria-label="Anterior">&lsaquo;</button>
+                  <button id="stepper-dur-prev" class="stepper-btn" type="button" aria-label="Anterior"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
                   <span id="stepper-dur-val" class="stepper-val">Completa</span>
-                  <button id="stepper-dur-next" class="stepper-btn" type="button" aria-label="Siguiente">&rsaquo;</button>
+                  <button id="stepper-dur-next" class="stepper-btn" type="button" aria-label="Siguiente"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
                 </div>
               </div>
 
               <div class="panel-stepper-row">
                 <span class="stepper-label">Tolerancia</span>
                 <div class="stepper-control">
-                  <button id="stepper-diff-prev" class="stepper-btn" type="button" aria-label="Anterior">&lsaquo;</button>
+                  <button id="stepper-diff-prev" class="stepper-btn" type="button" aria-label="Anterior"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
                   <span id="stepper-diff-val" class="stepper-val">Normal</span>
-                  <button id="stepper-diff-next" class="stepper-btn" type="button" aria-label="Siguiente">&rsaquo;</button>
+                  <button id="stepper-diff-next" class="stepper-btn" type="button" aria-label="Siguiente"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
                 </div>
               </div>
             </div>

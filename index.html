@@ -163,55 +163,57 @@
 
   <!-- 4. MODAL: JUGADORES CONECTADOS Y GESTIÓN EN VIVO -->
   <aside id="players-modal" class="modal-overlay hidden">
-    <div class="profiles-card" style="width: 580px;">
+    <div class="profiles-card glass-panel animate-pop" style="width: min(560px, 94vw);">
       <header class="modal-header">
-        <h2>JUGADORES CONECTADOS</h2>
-        <button id="btn-close-players" class="btn-close">&times;</button>
+        <h2 class="font-display">Jugadores Conectados</h2>
+        <button id="btn-close-players" class="party-kick-btn" aria-label="Cerrar">&times;</button>
       </header>
       <div class="profiles-content">
-        <!-- Lista de Jugadores Conectados -->
-        <h3 style="font-size: 11px; font-weight: 800; color: #94A3B8; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px;">Micrófonos en la Sala</h3>
+        <h3 style="font-size: 12px; font-weight: 800; color: #94a3b8; letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 12px;">Micrófonos en la Sala</h3>
         <div id="players-lobby-list" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px;">
-          <div style="text-align: center; color: #94A3B8; font-size: 13px; padding: 24px;">
+          <div style="text-align: center; color: #94a3b8; font-size: 14px; padding: 24px;">
             Ningún móvil conectado aún. Pulsa en <strong>"Conectar"</strong> para escanear el código QR.
           </div>
         </div>
       </div>
       <footer class="modal-footer">
-        <button id="btn-done-players" class="btn-modal primary">Cerrar</button>
+        <button id="btn-done-players" class="party-btn btn-purple" style="padding: 12px 24px; font-size: 16px;">Cerrar</button>
       </footer>
     </div>
   </aside>
 
-  <!-- 6. MODAL: COMPROBACIÓN DE JUGADORES LISTOS (READY CHECK) -->
+  <!-- 5. MODAL: COMPROBACIÓN DE JUGADORES LISTOS (READY CHECK CON CUENTA ATRÁS 20s) -->
   <aside id="ready-check-modal" class="modal-overlay hidden">
-    <div class="profiles-card" style="width: 540px; text-align: center;">
+    <div class="profiles-card glass-panel animate-pop" style="width: min(540px, 94vw); text-align: center;">
       <header class="modal-header">
-        <h2>¿ESTÁIS LISTOS?</h2>
-        <button id="btn-close-ready" class="btn-close">&times;</button>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <h2 class="font-display">¿Estáis listos?</h2>
+          <span id="ready-countdown-badge" class="font-display" style="background: #9333ea; color: #ffffff; padding: 4px 12px; border-radius: 999px; font-size: 15px; font-weight: 700;">20s</span>
+        </div>
+        <button id="btn-close-ready" class="party-kick-btn" aria-label="Cerrar">&times;</button>
       </header>
-      <div class="profiles-content" style="padding: 24px 20px;">
-        <div id="ready-song-banner" style="background-color: #070B14; border: 1px solid #1E293B; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; display: flex; align-items: center; gap: 14px; text-align: left;">
-          <img id="ready-song-cover" src="src/assets/images/svg/music.svg" alt="" style="width: 48px; height: 48px; border-radius: 6px; object-fit: cover;" />
-          <div>
-            <h3 id="ready-song-title" style="font-size: 16px; font-weight: 800; color: #F8FAFC; margin-bottom: 2px;">-</h3>
-            <p id="ready-song-artist" style="font-size: 13px; color: #94A3B8;">-</p>
+      <div class="profiles-content" style="padding: 20px 24px 24px;">
+        <div id="ready-song-banner" style="background-color: #1e1e26; border: 3px solid #2e2e38; border-radius: 18px; padding: 12px 16px; margin-bottom: 18px; display: flex; align-items: center; gap: 14px; text-align: left;">
+          <img id="ready-song-cover" src="src/assets/images/svg/music.svg" alt="" style="width: 52px; height: 52px; border-radius: 12px; object-fit: cover; border: 2px solid #3f3f4e;" />
+          <div style="min-width: 0;">
+            <h3 id="ready-song-title" class="font-display" style="font-size: 18px; font-weight: 700; color: #ffffff; margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">-</h3>
+            <p id="ready-song-artist" style="font-size: 13px; font-weight: 700; color: #c084fc;">-</p>
           </div>
         </div>
 
-        <p style="font-size: 13px; color: #94A3B8; margin-bottom: 18px;">
-          Pulsa <strong>"¡ESTOY LISTO!"</strong> en la pantalla del móvil para confirmar:
+        <p style="font-size: 13px; font-weight: 700; color: #94a3b8; margin-bottom: 16px;">
+          Confirma en tu móvil antes de que acabe la cuenta atrás. Quien no confirme se queda fuera de esta canción.
         </p>
 
-        <div id="ready-players-list" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px;">
+        <div id="ready-players-list" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px;">
           <!-- Dinámico según jugadores conectados -->
         </div>
 
         <div style="display: flex; gap: 12px; justify-content: center;">
-          <button id="btn-force-start" class="btn-modal primary" style="flex: 1; padding: 14px; font-size: 15px;">
-            Empezar Canción
+          <button id="btn-force-start" class="party-btn btn-purple" style="flex: 1; padding: 14px 18px; font-size: 17px;">
+            Empezar Ahora
           </button>
-          <button id="btn-cancel-ready" class="btn-modal secondary" style="padding: 14px 22px;">
+          <button id="btn-cancel-ready" class="party-btn btn-dark" style="padding: 14px 20px; font-size: 15px;">
             Cancelar
           </button>
         </div>
@@ -219,15 +221,15 @@
     </div>
   </aside>
 
-  <!-- 7. MODAL: PODIO Y CLASIFICACIÓN HISTÓRICA LOCAL -->
+  <!-- 6. MODAL: PODIO Y CLASIFICACIÓN HISTÓRICA LOCAL -->
   <aside id="leaderboard-modal" class="modal-overlay hidden">
-    <div class="profiles-card" style="width: 600px;">
+    <div class="profiles-card glass-panel animate-pop" style="width: min(600px, 94vw);">
       <header class="modal-header">
-        <h2>PODIO Y CLASIFICACIÓN HISTÓRICA</h2>
-        <button id="btn-close-leaderboard" class="btn-close">&times;</button>
+        <h2 class="font-display">Podio Histórico</h2>
+        <button id="btn-close-leaderboard" class="party-kick-btn" aria-label="Cerrar">&times;</button>
       </header>
       <div class="profiles-content">
-        <p style="font-size: 13px; color: #94A3B8; margin-bottom: 16px;">
+        <p style="font-size: 13px; font-weight: 700; color: #94a3b8; margin-bottom: 16px;">
           Puntuaciones acumuladas y récords guardados localmente:
         </p>
 
@@ -235,29 +237,29 @@
           <!-- Dinámico -->
         </div>
 
-        <button id="btn-reset-leaderboard" class="btn-modal secondary" style="width: 100%; border-color: #EF4444; color: #EF4444;">
+        <button id="btn-reset-leaderboard" class="party-btn btn-rose" style="width: 100%; padding: 12px; font-size: 14px;">
           Reiniciar Puntuaciones del Podio
         </button>
       </div>
       <footer class="modal-footer">
-        <button id="btn-done-leaderboard" class="btn-modal primary">Cerrar</button>
+        <button id="btn-done-leaderboard" class="party-btn btn-purple" style="padding: 12px 24px; font-size: 16px;">Cerrar</button>
       </footer>
     </div>
   </aside>
 
-  <!-- 8. MODAL: RESULTADOS FINALES MULTI-JUGADOR (JUST DANCE PODIUM) -->
+  <!-- 7. MODAL: RESULTADOS FINALES MULTI-JUGADOR (PODIUM) -->
   <aside id="view-results" class="modal-overlay hidden">
-    <div class="results-podium-card">
+    <div class="results-podium-card glass-panel animate-pop">
       <header class="podium-banner">
-        <h2 id="res-winner-title" class="podium-title">¡ENHORABUENA!</h2>
+        <h2 id="res-winner-title" class="podium-title font-display">¡ENHORABUENA!</h2>
       </header>
 
       <div id="results-players-container" class="podium-players-list"></div>
 
       <footer class="podium-footer">
-        <button id="btn-exit-results" class="btn-just-dance-continue" title="Continuar a la biblioteca">
-          <span>CONTINUAR</span>
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="#FFFFFF"><polygon points="5,3 19,12 5,21"/></svg>
+        <button id="btn-exit-results" class="party-btn btn-purple" style="width: 100%; max-width: 320px; padding: 16px 24px; font-size: 20px;" title="Continuar a la biblioteca">
+          <span>Continuar</span>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="#FFFFFF"><polygon points="5,3 19,12 5,21"/></svg>
         </button>
       </footer>
     </div>

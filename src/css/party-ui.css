@@ -701,20 +701,87 @@
 }
 
 #view-library .stepper-btn {
-  width: 34px !important;
-  height: 34px !important;
+  width: 36px !important;
+  height: 36px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   background: #141418 !important;
   color: #ffffff !important;
   border: 2px solid #3f3f4e !important;
   border-radius: 12px !important;
   box-shadow: 0 4px 0 #09090d !important;
-  font-family: 'Fredoka', sans-serif !important;
-  font-size: 20px !important;
-  font-weight: 700 !important;
   transition: transform 0.12s ease !important;
+}
+#view-library .stepper-btn svg {
+  display: block;
 }
 #view-library .stepper-btn:active {
   transform: translateY(2px) !important;
+}
+
+/* Unified Modals & Popups (#players-modal, #ready-check-modal, #leaderboard-modal, #view-results) */
+.modal-overlay {
+  background-color: rgba(10, 4, 20, 0.82) !important;
+  backdrop-filter: blur(8px);
+}
+
+.modal-overlay .profiles-card,
+.modal-overlay .results-podium-card {
+  background: #141418 !important;
+  border: 3px solid #2e2e38 !important;
+  border-radius: 26px !important;
+  color: #ffffff !important;
+  font-family: 'Nunito', sans-serif !important;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.58) !important;
+}
+
+.modal-overlay .modal-header {
+  border-bottom: 2px solid #2e2e38 !important;
+  padding: 18px 24px !important;
+  background: transparent !important;
+}
+
+.modal-overlay .modal-header h2 {
+  font-family: 'Fredoka', sans-serif !important;
+  font-size: 22px !important;
+  color: #ffffff !important;
+}
+
+.modal-overlay .modal-footer {
+  border-top: 2px solid #2e2e38 !important;
+  padding: 16px 24px !important;
+  background: transparent !important;
+}
+
+.modal-overlay .podium-banner {
+  background: transparent !important;
+  border-bottom: 2px solid #2e2e38 !important;
+  padding: 22px 24px !important;
+}
+
+.modal-overlay .podium-title {
+  font-family: 'Fredoka', sans-serif !important;
+  color: #ffffff !important;
+}
+
+.drop-zone-content {
+  background: #141418 !important;
+  border: 3px solid #9333ea !important;
+  border-radius: 26px !important;
+  font-family: 'Nunito', sans-serif !important;
+}
+
+.drop-zone-title {
+  font-family: 'Fredoka', sans-serif !important;
+}
+
+.library-toast {
+  background: #141418 !important;
+  border: 3px solid #9333ea !important;
+  border-radius: 18px !important;
+  font-family: 'Fredoka', sans-serif !important;
 }
 
 #view-library .btn-panel-play {

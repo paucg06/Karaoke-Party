@@ -18,13 +18,14 @@ const ICE_SERVERS = [
 ];
 
 export class RoomSync {
-  constructor(roomId, onPlayerJoin, onPlayerLeave, onPlayerPitch, onPlayerReady, onStatusChange = null) {
+  constructor(roomId, onPlayerJoin, onPlayerLeave, onPlayerPitch, onPlayerReady, onStatusChange = null, onPlayerSkip = null) {
     this.roomId = roomId || 'hs-' + Math.random().toString(36).substring(2, 8);
     this.onPlayerJoin = onPlayerJoin;
     this.onPlayerLeave = onPlayerLeave;
     this.onPlayerPitch = onPlayerPitch;
     this.onPlayerReady = onPlayerReady;
     this.onStatusChange = onStatusChange;
+    this.onPlayerSkip = onPlayerSkip;
 
     this.topicToHost = `hitsing/v1/${this.roomId}/host`;
     this.topicToMics = `hitsing/v1/${this.roomId}/mics`;
@@ -201,19 +202,28 @@ export class RoomSync {
     }
 
     if (data.type === 'player_join') {
-      const existing = this.connectedMics.get(playerId);
-      const player = {
-        id: playerId,
-        name: data.name || 'Cantante',
-        avatar: data.avatar || null,
-        color: data.color || '#ef4444',
-        pitch: existing ? existing.pitch : null,
-        volume: existing ? existing.volume : 0,
-        isSinging: existing ? existing.isSinging : false,
-        transport,
-        lastSeen: Date.now()
-      };
-      this.connectedMics.set(playerId, player);
+      let player = this.connectedMics.get(playerId);
+      if (player) {
+        // Mutate in-place so active GameEngine mobileRef stays live across reconnects
+        player.name = data.name || player.name || 'Cantante';
+        if (data.avatar !== undefined) player.avatar = data.avatar;
+        player.color = data.color || player.color || '#ef4444';
+        player.transport = transport;
+        player.lastSeen = Date.now();
+      } else {
+        player = {
+          id: playerId,
+          name: data.name || 'Cantante',
+          avatar: data.avatar || null,
+          color: data.color || '#ef4444',
+          pitch: null,
+          volume: 0,
+          isSinging: false,
+          transport,
+          lastSeen: Date.now()
+        };
+        this.connectedMics.set(playerId, player);
+      }
       console.log('[RoomSync] Jugador conectado:', player.name, playerId, `(${transport})`);
       this.broadcastToMics(this.getRoomState());
       this.notifyStatus();
@@ -241,6 +251,12 @@ export class RoomSync {
       if (player) player.lastSeen = Date.now();
       if (this.onPlayerReady) {
         this.onPlayerReady(playerId);
+      }
+    } else if (data.type === 'player_skip') {
+      const player = this.connectedMics.get(playerId);
+      if (player) player.lastSeen = Date.now();
+      if (this.onPlayerSkip) {
+        this.onPlayerSkip(playerId);
       }
     }
   }

@@ -160,6 +160,28 @@
       gap: 16px;
       padding: 20px;
     }
+
+    /* Portrait-only lock guard on mobile phones when rotated horizontally */
+    .portrait-guard {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #150827;
+      color: #ffffff;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+      .portrait-guard {
+        display: flex;
+      }
+    }
   </style>
 </head>
 <body>
@@ -288,13 +310,23 @@
     </div>
   </div>
 
-  <!-- OVERLAY READY CHECK "¿ESTÁS LISTO?" -->
+  <!-- PORTRAIT LOCK GUARD (Móviles girados en horizontal) -->
+  <div class="portrait-guard">
+    <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="#c084fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+    <h2 class="font-display" style="font-size: 22px;">Gira el móvil en vertical</h2>
+    <p style="font-size: 14px; color: #94a3b8; font-weight: 700;">El micrófono funciona siempre en modo vertical.</p>
+  </div>
+
+  <!-- OVERLAY READY CHECK "¿ESTÁS LISTO?" (CON OPCIÓN DE ENTRAR O PASAR) -->
   <div id="ready-overlay" class="ready-overlay">
     <div class="glass-panel animate-pop" style="width: min(380px, 92vw); padding: 26px; text-align: center; display: flex; flex-direction: column; gap: 14px;">
       <h3 id="ready-song-name" class="font-display" style="font-size: 24px; color: #ffffff;">Canción</h3>
-      <p style="font-size: 14px; font-weight: 800; color: #94a3b8;">¿Estás listo para cantar?</p>
+      <p style="font-size: 14px; font-weight: 800; color: #94a3b8;">¿Cantas esta canción?</p>
       <button type="button" id="btn-ready-action" class="party-btn btn-emerald" style="width: 100%; padding: 16px; font-size: 19px;">
-        ¡ESTOY LISTO!
+        ¡ESTOY DENTRO!
+      </button>
+      <button type="button" id="btn-skip-action" class="party-btn btn-dark" style="width: 100%; padding: 12px; font-size: 15px;">
+        No participo
       </button>
     </div>
   </div>
@@ -709,6 +741,9 @@
       }
       requestWakeLock();
       startKeepAliveHeartbeat();
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('portrait').catch(() => {});
+      }
       if (mqtt && !mqtt.isConnected) {
         mqtt.connect();
       } else {
@@ -757,6 +792,9 @@
 
       requestWakeLock();
       startKeepAliveHeartbeat();
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('portrait').catch(() => {});
+      }
 
       if (isTransportOpen()) {
         sendJoinPacket();
@@ -793,14 +831,26 @@
       }
     });
 
+    const btnSkipAction = document.getElementById('btn-skip-action');
+
     btnReadyAction.addEventListener('click', () => {
       if (navigator.vibrate) {
         try { navigator.vibrate(80); } catch (e) {}
       }
       btnReadyAction.disabled = true;
-      btnReadyAction.textContent = '¡LISTO! ESPERANDO AL HOST...';
+      if (btnSkipAction) btnSkipAction.disabled = true;
+      btnReadyAction.textContent = '¡DENTRO! ESPERANDO...';
       sendData({ type: 'player_ready', id: myPlayerId });
     });
+
+    if (btnSkipAction) {
+      btnSkipAction.addEventListener('click', () => {
+        btnReadyAction.disabled = true;
+        btnSkipAction.disabled = true;
+        btnSkipAction.textContent = 'Saltando esta canción...';
+        sendData({ type: 'player_skip', id: myPlayerId });
+      });
+    }
 
     btnLeave.addEventListener('click', () => {
       stopMicrophone();
@@ -876,7 +926,11 @@
         }
         readySongName.textContent = msg.songTitle || 'Canción';
         btnReadyAction.disabled = false;
-        btnReadyAction.textContent = '¡ESTOY LISTO!';
+        btnReadyAction.textContent = '¡ESTOY DENTRO!';
+        if (btnSkipAction) {
+          btnSkipAction.disabled = false;
+          btnSkipAction.textContent = 'No participo';
+        }
         readyOverlay.style.display = 'flex';
       } else if (msg.type === 'game_started') {
         if (navigator.vibrate) {

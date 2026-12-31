@@ -111,11 +111,13 @@ export class GameRenderer {
     ctx.fillStyle = this.colors.staveBg;
     ctx.fillRect(marginX - 10, laneY + 2, staveEndX - marginX + 10, laneHeight - 4);
 
-    // Stave vertical scaling with strict bounding inside player stave
-    const pitchPadding = 2;
-    const minP = sentence.minPitch - pitchPadding;
-    const maxP = sentence.maxPitch + pitchPadding;
-    const pitchRange = Math.max(10, maxP - minP);
+    // Stave vertical scaling: always span at least 14 semitones centered on sentence midpoint
+    // so folded voice pitches NEVER clamp flat against the top/bottom edges
+    const midPitch = (sentence.minPitch + sentence.maxPitch) / 2;
+    const halfSpan = Math.max(7, ((sentence.maxPitch - sentence.minPitch) / 2) + 3);
+    const minP = midPitch - halfSpan;
+    const maxP = midPitch + halfSpan;
+    const pitchRange = maxP - minP;
 
     const minY = laneY + 12;
     const maxY = laneY + laneHeight - 12;
@@ -123,8 +125,8 @@ export class GameRenderer {
     const foldPitchToSentence = (pitch) => {
       if (pitch === null || !isFinite(pitch)) return null;
       let p = pitch;
-      while (p < minP - 2) p += 12;
-      while (p > maxP + 2) p -= 12;
+      while (p < midPitch - 6) p += 12;
+      while (p > midPitch + 6) p -= 12;
       return p;
     };
 
@@ -215,6 +217,9 @@ export class GameRenderer {
         const ptB = player.voiceHistory[i];
 
         if (ptA.time >= viewStartTime && ptB.time <= viewEndTime) {
+          // Break trail across silences so it never draws a flat horizontal bridge
+          if (ptB.time - ptA.time > 0.22) continue;
+
           const xA = timeToX(ptA.time);
           const yA = pitchToY(foldPitchToSentence(ptA.pitch));
           const xB = timeToX(ptB.time);

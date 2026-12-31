@@ -108,7 +108,8 @@ class App {
       (id) => this.onMobileLeft(id),
       (id, pitch, vol, isSinging) => this.onMobilePitch(id, pitch, vol, isSinging),
       (id) => this.onMobileReady(id),
-      (status) => this.onRoomStatusChange(status)
+      (status) => this.onRoomStatusChange(status),
+      (id) => this.onMobileSkip(id)
     );
 
     this.localPlayerEnabled = false;
@@ -117,10 +118,13 @@ class App {
     this.currentVideoUrl = null;
     this.activeProfiles = [];
 
-    // Pending game for ready check
+    // Pending game for ready check (20s opt-in countdown)
     this.pendingGame = null;
     this.readyPlayers = new Set();
+    this.skippedPlayers = new Set();
     this.readyCountdownTimer = null;
+    this.readyInterval = null;
+    this.readySecondsLeft = 20;
 
     this.animationFrameId = null;
 
@@ -675,11 +679,11 @@ class App {
 
     this.pendingGame = { song, audioUrl, videoUrl, profiles: effectiveProfiles, options };
     this.readyPlayers.clear();
+    this.skippedPlayers.clear();
 
-    if (this.readyCountdownTimer) {
-      clearTimeout(this.readyCountdownTimer);
-      this.readyCountdownTimer = null;
-    }
+    this.clearReadyTimers();
+    this.readySecondsLeft = 20;
+    this.updateReadyCountdownBadge();
 
     // Set song info in ready check modal
     if (this.readySongTitle) this.readySongTitle.textContent = song.title;
@@ -700,11 +704,44 @@ class App {
     // Broadcast ready_check_start to all connected mobile microphones
     this.roomSync.broadcastToMics({
       type: 'ready_check_start',
-      songTitle: song.title
+      songTitle: song.title,
+      seconds: this.readySecondsLeft
     });
 
     this.renderReadyModal();
     this.readyModal.classList.remove('hidden');
+
+    // Start 20-second opt-in countdown
+    this.readyInterval = setInterval(() => {
+      if (!this.pendingGame) {
+        this.clearReadyTimers();
+        return;
+      }
+      this.readySecondsLeft--;
+      this.updateReadyCountdownBadge();
+      if (this.readySecondsLeft <= 0) {
+        this.clearReadyTimers();
+        this.confirmAndStartGame(true);
+      }
+    }, 1000);
+  }
+
+  clearReadyTimers() {
+    if (this.readyCountdownTimer) {
+      clearTimeout(this.readyCountdownTimer);
+      this.readyCountdownTimer = null;
+    }
+    if (this.readyInterval) {
+      clearInterval(this.readyInterval);
+      this.readyInterval = null;
+    }
+  }
+
+  updateReadyCountdownBadge() {
+    const badge = document.getElementById('ready-countdown-badge');
+    if (!badge) return;
+    badge.textContent = `${Math.max(0, this.readySecondsLeft)}s`;
+    badge.style.background = this.readySecondsLeft <= 5 ? '#f43f5e' : '#9333ea';
   }
 
   renderReadyModal() {
@@ -713,75 +750,107 @@ class App {
     const profiles = this.pendingGame.profiles;
     this.readyPlayersList.innerHTML = profiles.map((p) => {
       const isReady = this.readyPlayers.has(p.id);
+      const isSkipped = this.skippedPlayers.has(p.id);
+      const borderColor = isReady ? '#10b981' : (isSkipped ? '#475569' : p.color);
+      const statusBg = isReady ? '#10b981' : (isSkipped ? '#334155' : '#272732');
+      const statusFg = isReady ? '#ffffff' : (isSkipped ? '#94a3b8' : '#cbd5e1');
+      const statusText = isReady ? '¡DENTRO!' : (isSkipped ? 'No participa' : 'Esperando...');
+
       return `
-        <div style="background-color: #070B14; border: 2px solid ${isReady ? '#10B981' : p.color}; border-radius: 8px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; transition: all 0.2s ease;">
+        <div style="background-color: #1e1e26; border: 3px solid ${borderColor}; border-radius: 18px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; opacity: ${isSkipped ? 0.55 : 1}; transition: all 0.2s ease;">
           <div style="display: flex; align-items: center; gap: 12px;">
-            ${this.renderAvatarHtml(p.avatar, p.name, p.color, 38)}
-            <div style="text-align: left;">
-              <span style="display: block; font-weight: 800; font-size: 15px; color: #F8FAFC;">${this.escapeHtml(p.name)}</span>
-              <span style="font-size: 11px; color: #94A3B8;">Jugador</span>
-            </div>
+            ${this.renderAvatarHtml(p.avatar, p.name, p.color, 40)}
+            <span class="font-display" style="font-weight: 700; font-size: 17px; color: #ffffff;">${this.escapeHtml(p.name)}</span>
           </div>
-          <span style="font-size: 12px; font-weight: 800; padding: 6px 14px; border-radius: 6px; background-color: ${isReady ? '#10B981' : '#1E293B'}; color: ${isReady ? '#FFFFFF' : '#94A3B8'};">
-            ${isReady ? '✓ ¡LISTO!' : 'Esperando...'}
+          <span class="font-display" style="font-size: 12px; font-weight: 700; padding: 6px 14px; border-radius: 999px; background-color: ${statusBg}; color: ${statusFg};">
+            ${statusText}
           </span>
         </div>
       `;
     }).join('');
   }
 
-  onMobileReady(id) {
+  checkAllReadyVotes() {
     if (!this.pendingGame) return;
-    this.readyPlayers.add(id);
-    this.renderReadyModal();
+    const allVoted = this.pendingGame.profiles.every(
+      p => this.readyPlayers.has(p.id) || this.skippedPlayers.has(p.id)
+    );
+    if (!allVoted) return;
 
-    // Check if all players in pendingGame are ready
-    const allReady = this.pendingGame.profiles.every(p => this.readyPlayers.has(p.id));
-    if (allReady) {
-      if (this.btnForceStart) {
-        this.btnForceStart.textContent = '¡Todos Listos! Iniciando...';
-        this.btnForceStart.style.backgroundColor = '#10B981';
-      }
-      this.readyCountdownTimer = setTimeout(() => {
-        this.confirmAndStartGame();
-      }, 700);
+    this.clearReadyTimers();
+    if (this.readyPlayers.size === 0) {
+      this.cancelReadyCheck();
+      if (this.libraryUI) this.libraryUI.showToast('Ningún jugador confirmó para esta canción.');
+      return;
     }
+
+    if (this.btnForceStart) {
+      this.btnForceStart.textContent = '¡Listos! Iniciando...';
+    }
+    this.readyCountdownTimer = setTimeout(() => {
+      this.confirmAndStartGame(true);
+    }, 600);
   }
 
-  confirmAndStartGame() {
-    if (this.readyCountdownTimer) {
-      clearTimeout(this.readyCountdownTimer);
-      this.readyCountdownTimer = null;
-    }
+  onMobileReady(id) {
+    if (!this.pendingGame) return;
+    this.skippedPlayers.delete(id);
+    this.readyPlayers.add(id);
+    this.renderReadyModal();
+    this.checkAllReadyVotes();
+  }
 
+  onMobileSkip(id) {
+    if (!this.pendingGame) return;
+    this.readyPlayers.delete(id);
+    this.skippedPlayers.add(id);
+    this.renderReadyModal();
+    this.checkAllReadyVotes();
+  }
+
+  confirmAndStartGame(strictOptIn = false) {
+    this.clearReadyTimers();
     if (!this.pendingGame) return;
 
     const game = this.pendingGame;
+    let participatingProfiles;
+
+    if (strictOptIn || this.readyPlayers.size > 0) {
+      // Only players who confirmed "¡ESTOY DENTRO!" participate in this song
+      participatingProfiles = game.profiles.filter(p => this.readyPlayers.has(p.id));
+    } else {
+      // Host manually clicked "Empezar Ahora" before anyone voted -> include all non-skipped players
+      participatingProfiles = game.profiles.filter(p => !this.skippedPlayers.has(p.id));
+    }
+
+    if (participatingProfiles.length === 0) {
+      this.cancelReadyCheck();
+      if (this.libraryUI) this.libraryUI.showToast('Nadie confirmó a tiempo para cantar esta canción.');
+      return;
+    }
+
     this.pendingGame = null;
     this.readyModal.classList.add('hidden');
 
     if (this.btnForceStart) {
-      this.btnForceStart.textContent = 'Empezar Canción';
+      this.btnForceStart.textContent = 'Empezar Ahora';
       this.btnForceStart.style.backgroundColor = '';
     }
 
     // Broadcast game_started to mobile phones to hide ready overlay
     this.roomSync.broadcastToMics({ type: 'game_started' });
 
-    this.startGame(game.song, game.audioUrl, game.videoUrl, game.profiles, game.options);
+    this.startGame(game.song, game.audioUrl, game.videoUrl, participatingProfiles, game.options);
   }
 
   cancelReadyCheck() {
-    if (this.readyCountdownTimer) {
-      clearTimeout(this.readyCountdownTimer);
-      this.readyCountdownTimer = null;
-    }
+    this.clearReadyTimers();
 
     this.pendingGame = null;
     this.readyModal.classList.add('hidden');
 
     if (this.btnForceStart) {
-      this.btnForceStart.textContent = 'Empezar Canción';
+      this.btnForceStart.textContent = 'Empezar Ahora';
       this.btnForceStart.style.backgroundColor = '';
     }
 
