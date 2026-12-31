@@ -452,7 +452,7 @@ class App {
             <div class="party-avatar-circle" style="border: 3px solid ${color}; background: ${tint};">
               ${avatarContent}
             </div>
-            <span class="font-display" style="font-size: 17px; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+            <span class="font-display" style="font-size: 17px; font-weight: 700; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
               ${p.name}
             </span>
           </div>
