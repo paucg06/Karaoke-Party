@@ -156,7 +156,7 @@
 .party-backdrop {
   position: absolute;
   inset: 0;
-  background-color: #17092b;
+  background-color: #150827;
   overflow: hidden;
 }
 
@@ -464,7 +464,7 @@
    UNIFIED SUPER-CARTOON PARTY GAME STYLE FOR SONG LIBRARY (#view-library)
    ========================================================================== */
 #view-library .lips-screen {
-  background-color: #17092b;
+  background-color: #150827;
   font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
