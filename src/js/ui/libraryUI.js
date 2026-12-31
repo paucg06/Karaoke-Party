@@ -115,9 +115,8 @@ export class LibraryUI {
             <div class="panel-cover-wrap">
               <img id="panel-cover-img" src="src/assets/images/svg/music.svg" alt="Portada" class="panel-cover-img" />
               
-              <!-- Song Duration Badge (Top Left, opposite to preview audio badge) -->
+              <!-- Song Duration Badge (Top Left, matching small song cards) -->
               <div id="panel-cover-duration" class="cover-duration-pill" title="Duración de la canción">
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 <span id="panel-cover-duration-text">--:--</span>
               </div>
 
@@ -626,7 +625,7 @@ export class LibraryUI {
     }
     const m = Math.floor(secs / 60);
     const s = Math.floor(secs % 60);
-    durEl.textContent = `${m}:${s.toString().padStart(2, '0')} min`;
+    durEl.textContent = `${m}:${s.toString().padStart(2, '0')}`;
   }
 
   updateSteppersDisplay() {

@@ -74,9 +74,9 @@ export class RoomSync {
       // Send ping to all connected clients
       this.broadcastToMics({ type: 'ping', time: now });
 
-      // Check for stale/disconnected clients (no response for > 20 seconds to tolerate mobile hiccups)
+      // Check for stale/disconnected clients (90s tolerance so brief screen locks or app switches never drop singers)
       for (const [playerId, player] of this.connectedMics) {
-        if (now - (player.lastSeen || 0) > 20000) {
+        if (now - (player.lastSeen || 0) > 90000) {
           console.warn('[RoomSync] Timeout jugador inactivo detectado:', player.name, playerId);
           this.removePlayer(playerId, false);
         }

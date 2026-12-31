@@ -288,8 +288,8 @@
 }
 
 .stage-singer-slot.speaking {
-  background: rgba(15, 23, 42, 0.88);
-  border-color: #22c55e;
+  background: rgba(15, 23, 42, 0.9);
+  border-color: var(--player-color, #9333ea);
 }
 
 .stage-avatar-ring {
@@ -306,7 +306,7 @@
   font-family: 'Fredoka', sans-serif;
   font-size: 32px;
   font-weight: 700;
-  transition: box-shadow 0.12s ease, border-color 0.12s ease;
+  transition: box-shadow 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
 }
 
 .stage-avatar-ring img {
@@ -317,8 +317,9 @@
 }
 
 .stage-singer-slot.speaking .stage-avatar-ring {
-  border-color: #22c55e !important;
-  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.5);
+  border-color: var(--player-color, #9333ea) !important;
+  box-shadow: 0 0 0 5px var(--player-color, #9333ea);
+  transform: scale(1.07);
 }
 
 .stage-singer-name {
@@ -351,8 +352,8 @@
 }
 
 .stage-singer-slot.speaking .stage-mic-pill {
-  background: #22c55e;
-  color: #052e16;
+  background: var(--player-color, #9333ea);
+  color: #ffffff;
 }
 
 .party-lobby-topbar {
@@ -577,6 +578,51 @@
   font-family: 'Nunito', sans-serif !important;
   font-weight: 800 !important;
   padding: 8px 34px 8px 14px !important;
+}
+
+#view-library .lips-grid-view {
+  padding: 12px 14px 18px 8px !important;
+  scrollbar-width: auto;
+  scrollbar-color: #6b21a8 #1e1036;
+}
+
+#view-library .lips-grid-view::-webkit-scrollbar {
+  width: 12px !important;
+}
+
+#view-library .lips-grid-view::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+#view-library .lips-grid-view::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-radius: 999px !important;
+}
+
+#view-library .lips-grid-view::-webkit-scrollbar-thumb {
+  background: #7e22ce !important;
+  border-radius: 999px !important;
+  border: 2px solid #150827 !important;
+}
+
+#view-library .lips-grid-view::-webkit-scrollbar-thumb:hover {
+  background: #9333ea !important;
+}
+
+#view-library .cover-duration-pill {
+  top: 10px !important;
+  left: 10px !important;
+  background-color: rgba(7, 11, 20, 0.88) !important;
+  border: 2px solid rgba(148, 163, 184, 0.35) !important;
+  border-radius: 10px !important;
+  padding: 3px 10px !important;
+  color: #e2e8f0 !important;
+  font-family: 'Fredoka', sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
 }
 
 #view-library .lips-square {

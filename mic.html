@@ -43,21 +43,31 @@
       width: min(420px, 95vw);
       padding: 22px;
       position: relative;
+      background: #141418 !important;
+      border: 3px solid #2e2e38 !important;
+      color: #f8fafc !important;
+    }
+
+    .join-panel label {
+      color: #cbd5e1 !important;
     }
 
     .join-input {
       width: 100%;
       padding: 12px;
       border-radius: 14px;
-      border: 2px solid #cbd5e1;
-      background: #ffffff;
-      color: #0f172a;
+      border: 2px solid #3f3f4e;
+      background: #1e1e26;
+      color: #ffffff;
       font-family: 'Nunito', sans-serif;
       font-weight: 800;
       outline: none;
     }
     .join-input:focus {
-      border-color: #0ea5e9;
+      border-color: #9333ea;
+    }
+    .join-input::placeholder {
+      color: #64748b;
     }
 
     .color-swatch {
@@ -237,14 +247,14 @@
             </div>
 
             <div>
-              <h2 id="disp-name" class="font-display" style="font-size: 26px; color: #0f172a;">Nombre</h2>
-              <p id="disp-slot" style="font-size: 13px; font-weight: 800; color: #64748b;">Micrófono en Vivo</p>
+              <h2 id="disp-name" class="font-display" style="font-size: 26px; color: #ffffff;">Nombre</h2>
+              <p id="disp-slot" style="font-size: 13px; font-weight: 800; color: #94a3b8;">Micrófono en Vivo</p>
             </div>
 
-            <div class="vu-meter-wrap">
+            <div class="vu-meter-wrap" style="background: #1e1e26; border-color: #3f3f4e;">
               <div id="vu-fill" class="vu-meter-fill"></div>
             </div>
-            <span id="disp-pitch" style="font-size: 14px; font-weight: 800; color: #475569; min-height: 20px;">Esperando voz...</span>
+            <span id="disp-pitch" style="font-size: 14px; font-weight: 800; color: #cbd5e1; min-height: 20px;">Esperando voz...</span>
 
             <div style="display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 8px;">
               <button type="button" id="btn-mute" class="party-btn btn-neutral" style="width: 100%; padding: 12px 16px; font-size: 15px;">
@@ -261,16 +271,10 @@
     </div>
   </div>
 
-  <!-- MODAL CÁMARA SELFIE CON PLANTILLA GUÍA FACIAL SVG -->
+  <!-- MODAL CÁMARA SELFIE CIRCULAR LIMPIA (SIN GUÍA FACIAL INTERNA) -->
   <div id="cam-modal" class="cam-modal">
     <div id="cam-ring" style="position: relative; width: 270px; height: 270px; border-radius: 50%; overflow: hidden; border: 5px solid #ef4444;">
       <video id="cam-video" playsinline muted style="width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
-      <svg viewBox="0 0 200 200" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;">
-        <ellipse cx="100" cy="100" rx="58" ry="72" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="3" stroke-dasharray="7 5" />
-        <circle cx="78" cy="84" r="6" fill="rgba(255,255,255,0.65)" />
-        <circle cx="122" cy="84" r="6" fill="rgba(255,255,255,0.65)" />
-        <path d="M 80 124 Q 100 140 120 124" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="3" stroke-linecap="round" />
-      </svg>
     </div>
     <div style="display: flex; gap: 12px;">
       <button type="button" id="btn-cam-cancel" class="party-btn btn-dark" style="padding: 12px 18px; font-size: 15px;">
@@ -654,9 +658,21 @@
 
     initHostConnection();
 
+    let keepAliveTimer = null;
+
     async function requestWakeLock() {
       if ('wakeLock' in navigator) {
-        try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+        try {
+          if (wakeLock) return;
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => {
+            wakeLock = null;
+            // Re-acquire automatically if still singing and page is visible
+            if (isBroadcasting && document.visibilityState === 'visible') {
+              setTimeout(requestWakeLock, 500);
+            }
+          });
+        } catch (e) {}
       }
     }
 
@@ -667,19 +683,46 @@
       }
     }
 
-    document.addEventListener('visibilitychange', async () => {
-      if (document.visibilityState === 'visible' && isBroadcasting) {
-        if (audioCtx && audioCtx.state === 'suspended') {
-          try { await audioCtx.resume(); } catch (e) {}
-        }
-        requestWakeLock();
+    function startKeepAliveHeartbeat() {
+      if (keepAliveTimer) clearInterval(keepAliveTimer);
+      keepAliveTimer = setInterval(() => {
+        if (!isBroadcasting) return;
+        sendData({ type: 'pong', id: myPlayerId, time: Date.now() });
         if (mqtt && !mqtt.isConnected) {
           mqtt.connect();
-        } else {
-          sendJoinPacket();
         }
+      }, 4000);
+    }
+
+    function stopKeepAliveHeartbeat() {
+      if (keepAliveTimer) {
+        clearInterval(keepAliveTimer);
+        keepAliveTimer = null;
       }
+    }
+
+    async function recoverSession() {
+      if (!isBroadcasting) return;
+      if (audioCtx && audioCtx.state === 'suspended') {
+        try { await audioCtx.resume(); } catch (e) {}
+      }
+      requestWakeLock();
+      startKeepAliveHeartbeat();
+      if (mqtt && !mqtt.isConnected) {
+        mqtt.connect();
+      } else {
+        sendJoinPacket();
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') recoverSession();
     });
+    window.addEventListener('focus', recoverSession);
+    window.addEventListener('online', recoverSession);
+    document.addEventListener('touchstart', () => {
+      if (isBroadcasting) requestWakeLock();
+    }, { passive: true });
 
     joinForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -712,6 +755,7 @@
       }
 
       requestWakeLock();
+      startKeepAliveHeartbeat();
 
       if (isTransportOpen()) {
         sendJoinPacket();

@@ -405,7 +405,7 @@ class App {
             ? `<img src="${p.avatar}" alt="${p.name}" />`
             : this.defaultSmileySvg(color);
           stageHtml += `
-            <div class="stage-singer-slot" id="stage-slot-${p.id}">
+            <div class="stage-singer-slot" id="stage-slot-${p.id}" style="--player-color: ${color};">
               <div class="stage-avatar-ring" style="border-color: ${color}; background: ${tint};">
                 ${ringContent}
               </div>
